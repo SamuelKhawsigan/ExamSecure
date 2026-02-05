@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}My Sessions - ExamSecure{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">My Assigned Exam Sessions</h1>
+        <p class="page-subtitle">View your upcoming exam invigilation duties</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Assigned Sessions</h2>
+        </div>
+        <div class="card-body">
+            {% if assigned_sessions %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Course Name</th>
+                            <th>Exam Date</th>
+                            <th>Venue</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for session in assigned_sessions %}
+                        <tr>
+                            <td><strong>{{ session.course_name }}</strong></td>
+                            <td>{{ session.exam_date.strftime('%d %b %Y, %I:%M %p') }}</td>
+                            <td>{{ session.venue }}</td>
+                            <td>
+                                {% if session.exam_date > now %}
+                                <span style="color: var(--info-color); font-weight: 600;">Upcoming</span>
+                                {% else %}
+                                <span style="color: var(--text-secondary);">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                📋 No exam sessions assigned to you yet.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

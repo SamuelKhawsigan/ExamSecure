@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Add Exam Session - ExamSecure{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Add New Exam Session</h1>
+        <p class="page-subtitle">Create a new exam session</p>
+    </div>
+
+    <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('add_session') }}">
+                <div class="form-group">
+                    <label for="course_name" class="form-label">Course Name *</label>
+                    <input type="text" id="course_name" name="course_name" class="form-control"
+                        placeholder="e.g., Database Management Systems" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="exam_date" class="form-label">Exam Date & Time *</label>
+                    <input type="datetime-local" id="exam_date" name="exam_date" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="venue" class="form-label">Venue *</label>
+                    <input type="text" id="venue" name="venue" class="form-control"
+                        placeholder="e.g., Exam Hall A, Block 3" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="invigilator_id" class="form-label">Assign Invigilator (Optional)</label>
+                    <select id="invigilator_id" name="invigilator_id" class="form-select">
+                        <option value="">-- Select Invigilator --</option>
+                        {% for invigilator in invigilators %}
+                        <option value="{{ invigilator.user_id }}">{{ invigilator.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-success">Create Session</button>
+                    <a href="{{ url_for('manage_sessions') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

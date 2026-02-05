@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Student - ExamSecure{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Edit Student</h1>
+        <p class="page-subtitle">Update student information</p>
+    </div>
+
+    <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('edit_student', student_id=student.student_id) }}">
+                <div class="form-group">
+                    <label for="matric_no" class="form-label">Matric Number *</label>
+                    <input type="text" id="matric_no" name="matric_no" class="form-control"
+                        value="{{ student.matric_no }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="full_name" class="form-label">Full Name *</label>
+                    <input type="text" id="full_name" name="full_name" class="form-control"
+                        value="{{ student.full_name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="program" class="form-label">Program *</label>
+                    <input type="text" id="program" name="program" class="form-control" value="{{ student.program }}"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ student.phone or '' }}">
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-primary">Update Student</button>
+                    <a href="{{ url_for('manage_students') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

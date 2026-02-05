@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Exam Sessions - ExamSecure{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div class="flex-between">
+            <div>
+                <h1 class="page-title">Exam Session Management</h1>
+                <p class="page-subtitle">View and manage exam sessions</p>
+            </div>
+            <a href="{{ url_for('add_session') }}" class="btn btn-success">+ Add Session</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">All Exam Sessions ({{ sessions|length }})</h2>
+        </div>
+        <div class="card-body">
+            {% if sessions %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Course Name</th>
+                            <th>Exam Date</th>
+                            <th>Venue</th>
+                            <th>Invigilator</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for session in sessions %}
+                        <tr>
+                            <td><strong>{{ session.course_name }}</strong></td>
+                            <td>{{ session.exam_date.strftime('%d %b %Y, %I:%M %p') }}</td>
+                            <td>{{ session.venue }}</td>
+                            <td>{{ session.invigilator_name or '<em style="color: var(--text-secondary);">Not
+                                    Assigned</em>' | safe }}</td>
+                            <td>
+                                <div class="flex gap-2">
+                                    <a href="{{ url_for('edit_session', session_id=session.session_id) }}"
+                                        class="btn btn-sm btn-primary">Edit</a>
+                                    <form method="POST"
+                                        action="{{ url_for('delete_session', session_id=session.session_id) }}"
+                                        style="display: inline;"
+                                        onsubmit="return confirmDelete('{{ session.course_name }}')">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                No exam sessions found. <a href="{{ url_for('add_session') }}">Create your first session</a>
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
