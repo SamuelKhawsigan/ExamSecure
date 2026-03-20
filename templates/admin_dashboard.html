@@ -1,85 +1,210 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
 {% block title %}Admin Dashboard - ExamSecure{% endblock %}
 
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active text-slate-400" aria-current="page">Dashboard</li>
+{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="page-header">
-        <h1 class="page-title">Admin Dashboard</h1>
-        <p class="page-subtitle">System Overview and Management</p>
+<div class="d-flex justify-content-between align-items-end mb-5 animate-fade-in-up">
+    <div>
+        <h1 class="h2 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Overview</h1>
+        <p class="text-slate-400 mb-0" style="color: var(--text-secondary);">Welcome back, Admin. System status is stable.</p>
     </div>
-
-    <!-- Statistics Cards -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Total Students</div>
-            <div class="stat-value">{{ student_count }}</div>
-        </div>
-        <div class="stat-card success">
-            <div class="stat-label">Exam Sessions</div>
-            <div class="stat-value">{{ session_count }}</div>
-        </div>
-        <div class="stat-card warning">
-            <div class="stat-label">Invigilators</div>
-            <div class="stat-value">{{ invigilator_count }}</div>
+    <div class="text-end">
+        <div class="status-dot-container px-3 py-2 premium-card" style="background: rgba(34, 197, 94, 0.05); border-color: rgba(34, 197, 94, 0.2);">
+            <span class="status-dot success"></span>
+            <span style="color: #22C55E; font-weight: 600; font-size: 0.85rem;">System Online</span>
         </div>
     </div>
+</div>
 
-    <!-- Recent Exam Sessions -->
-    <div class="card">
-        <div class="card-header">
-            <div class="flex-between">
-                <h2 class="card-title">Recent Exam Sessions</h2>
-                <a href="{{ url_for('add_session') }}" class="btn btn-primary btn-sm">+ Add Session</a>
+<!-- FIQ Stats Grid -->
+<div class="row g-4 mb-5">
+    <!-- Total Students (Sparkline) -->
+    <div class="col-md-4 animate-fade-in-up delay-100">
+        <div class="premium-card h-100 p-4 d-flex justify-content-between align-items-center position-relative overflow-hidden">
+            <div class="position-relative z-1">
+                <div class="text-slate-400 text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Total Students</div>
+                <div class="display-5 fw-bold mb-2" style="color: var(--text-primary);">{{ student_count }}</div>
             </div>
-        </div>
-        <div class="card-body">
-            {% if recent_sessions %}
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Course Name</th>
-                            <th>Exam Date</th>
-                            <th>Venue</th>
-                            <th>Invigilator</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for session in recent_sessions %}
-                        <tr>
-                            <td><strong>{{ session.course_name }}</strong></td>
-                            <td>{{ session.exam_date.strftime('%d %b %Y, %I:%M %p') }}</td>
-                            <td>{{ session.venue }}</td>
-                            <td>{{ session.invigilator_name or 'Not Assigned' }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="d-flex flex-column align-items-end z-1">
+                <svg width="100" height="40" viewBox="0 0 100 40">
+                    <defs>
+                        <linearGradient id="gradPremium" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#6366F1;stop-opacity:0.2" />
+                            <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M0 35 Q 20 25, 40 30 T 70 15 T 100 5" fill="none" stroke="url(#gradPremium)"
+                        stroke-width="2.5" stroke-linecap="round" />
+                </svg>
             </div>
-            <div class="text-center mt-3">
-                <a href="{{ url_for('manage_sessions') }}" class="btn btn-secondary">View All Sessions</a>
-            </div>
-            {% else %}
-            <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
-                No exam sessions yet. <a href="{{ url_for('add_session') }}">Create your first session</a>
-            </p>
-            {% endif %}
         </div>
     </div>
 
-    <!-- Quick Actions -->
-    <div class="card mt-4">
-        <div class="card-header">
-            <h2 class="card-title">Quick Actions</h2>
+    <!-- Exam Sessions -->
+    <div class="col-md-4 animate-fade-in-up delay-200">
+        <div class="premium-card h-100 p-4 d-flex justify-content-between align-items-center position-relative overflow-hidden">
+            <div class="position-relative z-1">
+                <div class="text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Exam Sessions</div>
+                <div class="display-5 fw-bold mb-2" style="color: var(--text-primary);">{{ session_count }}</div>
+                <div class="text-sm" style="color: var(--text-secondary);">Active & Scheduled</div>
+            </div>
+            <div class="z-1">
+                <div class="d-flex align-items-center justify-content-center rounded-circle"
+                    style="width: 50px; height: 50px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2);">
+                    <i data-lucide="calendar-range" style="color: #818CF8; width: 24px; height: 24px;"></i>
+                </div>
+            </div>
         </div>
-        <div class="card-body">
-            <div class="flex gap-2">
-                <a href="{{ url_for('add_student') }}" class="btn btn-success">+ Add Student</a>
-                <a href="{{ url_for('add_session') }}" class="btn btn-primary">+ Add Exam Session</a>
-                <a href="{{ url_for('manage_students') }}" class="btn btn-secondary">Manage Students</a>
+    </div>
+
+    <!-- Invigilators -->
+    <div class="col-md-4 animate-fade-in-up delay-300">
+        <div class="premium-card h-100 p-4 d-flex justify-content-between align-items-center position-relative overflow-hidden">
+            <div class="position-relative z-1">
+                <div class="text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Invigilators</div>
+                <div class="display-5 fw-bold mb-2" style="color: var(--text-primary);">{{ invigilator_count }}</div>
+                <div class="d-flex align-items-center text-sm fw-semibold" style="color: #22C55E;">
+                    <i data-lucide="check-circle" style="width: 14px; height: 14px;" class="me-1"></i> Active Now
+                </div>
+            </div>
+            <div class="z-1">
+                <div class="d-flex align-items-center justify-content-center rounded-circle"
+                    style="width: 50px; height: 50px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2);">
+                    <i data-lucide="shield-check" style="color: #818CF8; width: 24px; height: 24px;"></i>
+                </div>
             </div>
         </div>
     </div>
 </div>
-{% endblock %}
+
+<!-- Recent Sessions -->
+<div class="animate-fade-in-up delay-300">
+    <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+        <h2 class="h5 fw-bold text-slate-200 mb-0" style="color: var(--text-primary);">Recent Sessions</h2>
+        <a href="{{ url_for('add_session') }}" class="btn btn-premium-gradient">
+            <i data-lucide="plus" style="width: 16px; height: 16px;" class="me-2"></i> New Session
+        </a>
+    </div>
+
+    <div>
+        {% if recent_sessions %}
+        <div class="row g-4 pt-2">
+            {% for session in recent_sessions[:3] %}
+            <div class="col-12 col-xl-4 animate-fade-in-up" data-delay="{{ loop.index * 100 + 300 }}ms">
+                <div class="premium-card p-4 h-100 d-flex flex-column position-relative overflow-hidden" style="background: rgba(30, 41, 59, 0.4);">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                style="width: 48px; height: 48px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2);">
+                                <i data-lucide="book-open" style="color: #818CF8; width: 22px; height: 22px;"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold fs-5 mb-0" style="color: var(--text-primary); line-height: 1.2;">{{ session.course_name }}</div>
+                                <div class="text-xs mt-1 fw-medium" style="color: #818CF8; text-transform: uppercase; letter-spacing: 0.05em;">{{ session.venue }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="opacity-10 my-3 w-100" style="border-color: var(--border-color) !important;">
+
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-3">
+                            <i data-lucide="calendar" class="me-3" style="width: 16px; height: 16px; color: #818CF8;"></i>
+                            <span class="fw-medium" style="color: var(--text-secondary);">{{ session.session_date.strftime('%b %d, %Y') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <i data-lucide="clock" class="me-3" style="width: 16px; height: 16px; color: #818CF8;"></i>
+                            <span class="fw-medium" style="color: var(--text-secondary);">
+                                <span class="sess-time" data-seconds="{{ session.start_time.total_seconds() | int }}"></span> -
+                                <span class="sess-time" data-seconds="{{ session.end_time.total_seconds() | int }}"></span>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i data-lucide="map-pin" class="me-3" style="width: 16px; height: 16px; color: #818CF8;"></i>
+                            <span class="fw-medium text-truncate" style="color: var(--text-secondary);">{{ session.venue }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 w-100" style="border-top: 1px solid var(--border-color);">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                {% if session.invigilator1_name or session.invigilator2_name or session.invigilator3_name %}
+                                <div class="d-flex flex-row-reverse align-items-center justify-content-end w-100">
+                                    {% if session.invigilator3_name %}
+                                    <div class="avatar-circle text-xs fw-bold shadow-sm ms-n2 position-relative"
+                                        style="width: 28px; height: 28px; background: rgba(99, 102, 241, 0.1); border: 2px solid #0F172A; color: #818CF8; z-index: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                                        {{ session.invigilator3_name[:1].upper() }}
+                                    </div>
+                                    {% endif %}
+                                    {% if session.invigilator2_name %}
+                                    <div class="avatar-circle text-xs fw-bold shadow-sm ms-n2 position-relative"
+                                        style="width: 28px; height: 28px; background: rgba(99, 102, 241, 0.1); border: 2px solid #0F172A; color: #818CF8; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                                        {{ session.invigilator2_name[:1].upper() }}
+                                    </div>
+                                    {% endif %}
+                                    {% if session.invigilator1_name %}
+                                    <div class="avatar-circle text-xs fw-bold shadow-sm position-relative"
+                                        style="width: 28px; height: 28px; background: rgba(99, 102, 241, 0.1); border: 2px solid #0F172A; color: #818CF8; z-index: 3; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                                        {{ session.invigilator1_name[:1].upper() }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <span class="ms-2 text-sm fw-medium" style="color: var(--text-primary); font-size: 0.8rem;">
+                                    {{ session.invigilator1_name }}{{ ', ' + session.invigilator2_name if session.invigilator2_name }}{{ ', ' + session.invigilator3_name if session.invigilator3_name }}
+                                </span>
+                                {% else %}
+                                <div class="status-dot-container">
+                                    <span class="status-dot warning"></span>
+                                    <span style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic;">Unassigned</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="status-dot-container">
+                                <span class="status-dot active" style="background-color: #818CF8;"></span>
+                                <span style="font-size: 10px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Scheduled</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            <div class="col-12 mt-4 text-center">
+                <a href="{{ url_for('manage_sessions') }}"
+                    class="btn btn-sm text-decoration-none d-inline-flex align-items-center"
+                    style="color: var(--text-secondary); transition: all 0.2s;">
+                    View All Sessions <i data-lucide="arrow-right" style="width: 16px; height: 16px;" class="ms-1"></i>
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="premium-card p-5 text-center mt-3">
+            <div class="mb-3 opacity-25 d-flex justify-content-center">
+                <i data-lucide="clipboard-list" style="width: 64px; height: 64px; color: var(--text-secondary);"></i>
+            </div>
+            <h3 class="h5 fw-medium" style="color: var(--text-primary);">No sessions found</h3>
+            <p style="color: var(--text-secondary);" class="mb-4">Your schedule is clear. Create a session to get started.</p>
+        </div>
+        {% endif %}
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Apply dynamic animation delays
+            document.querySelectorAll('[data-delay]').forEach(el => {
+                el.style.animationDelay = el.getAttribute('data-delay');
+            });
+
+            const formatTime = (seconds) => {
+                const d = new Date(0, 0, 0, 0, 0, seconds);
+                return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            };
+            document.querySelectorAll('.sess-time').forEach(el => {
+                const secs = parseInt(el.getAttribute('data-seconds'));
+                if (!isNaN(secs)) el.innerText = formatTime(secs);
+            });
+        });
+    </script>
+    {% endblock %}

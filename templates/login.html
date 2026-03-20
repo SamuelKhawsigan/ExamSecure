@@ -1,40 +1,372 @@
-{% extends "base.html" %}
+{% extends "standalone_base.html" %}
 
 {% block title %}Login - ExamSecure{% endblock %}
 
+{% block show_nav %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Reset main container from standalone_base */
+    main.container-fluid {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .split-layout {
+        display: flex;
+        min-height: 100vh;
+        width: 100vw;
+    }
+
+    /* Left Visual Area */
+    .visual-area {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        display: none;
+        background-color: var(--bg-body);
+    }
+
+    @media (min-width: 992px) {
+        .visual-area {
+            display: block;
+        }
+    }
+
+    .placeholder-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        animation: imageFadeZoom 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, subtleZoom 20s linear forwards infinite alternate;
+    }
+
+    .visual-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(2, 16, 36, 0.4) 0%, rgba(2, 16, 36, 0.9) 100%);
+        pointer-events: none;
+    }
+
+    .visual-content {
+        position: absolute;
+        bottom: 10%;
+        left: 10%;
+        right: 10%;
+        z-index: 2;
+        color: var(--text-primary);
+        opacity: 0;
+        animation: fadeInUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s forwards;
+    }
+
+    .visual-content h2 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 1rem;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .visual-content p {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Right Form Area */
+    .form-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+        background: transparent;
+        position: relative;
+    }
+
+    .form-area::before {
+        content: '';
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(193, 232, 255, 0.05) 0%, transparent 70%);
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .login-box {
+        width: 100%;
+        max-width: 440px;
+        background: var(--bg-surface);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        padding: 3rem;
+        box-shadow: 0 20px 40px rgba(2, 16, 36, 0.3);
+        position: relative;
+        z-index: 10;
+        opacity: 0;
+        transform: translateY(30px);
+        animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s forwards;
+    }
+
+    .brand-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .brand-icon {
+        width: 64px;
+        height: 64px;
+        background: rgba(193, 232, 255, 0.1);
+        border: 1px solid rgba(193, 232, 255, 0.2);
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: var(--text-primary);
+        box-shadow: 0 8px 20px rgba(193, 232, 255, 0.15);
+    }
+
+    .login-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.02em;
+    }
+
+    .login-subtitle {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+        opacity: 0;
+        transform: translateY(15px);
+        animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    .form-group:nth-child(1) { animation-delay: 0.4s; }
+    .form-group:nth-child(2) { animation-delay: 0.5s; }
+
+    .form-label {
+        display: block;
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .input-wrapper {
+        position: relative;
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        transition: color 0.3s ease;
+    }
+
+    .form-control {
+        width: 100%;
+        background: rgba(2, 16, 36, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 0.875rem 1rem 0.875rem 3.5rem;
+        color: var(--text-primary) !important;
+        font-size: 0.95rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .form-control:focus {
+        outline: none;
+        background: rgba(5, 38, 89, 0.8);
+        border-color: var(--text-primary);
+        box-shadow: 0 0 0 4px rgba(193, 232, 255, 0.15);
+    }
+
+    .form-control:focus + .input-icon,
+    .form-control:not(:placeholder-shown) + .input-icon {
+        color: var(--text-primary);
+    }
+
+    .form-control::placeholder {
+        color: rgba(125, 160, 202, 0.4);
+    }
+
+    .btn-login {
+        width: 100%;
+        background: rgba(193, 232, 255, 0.1);
+        color: var(--text-primary);
+        border: 1px solid rgba(193, 232, 255, 0.3);
+        backdrop-filter: blur(4px);
+        border-radius: 12px;
+        padding: 0.875rem;
+        font-weight: 600;
+        font-size: 1rem;
+        margin-top: 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 15px rgba(2, 16, 36, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        opacity: 0;
+        transform: translateY(15px);
+        animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        animation-delay: 0.6s;
+    }
+
+    .btn-login:hover {
+        background: rgba(193, 232, 255, 0.2);
+        box-shadow: 0 8px 25px rgba(193, 232, 255, 0.4);
+        transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn-login:active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .module-nav {
+        margin-top: 2rem;
+        text-align: center;
+        opacity: 0;
+        animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s forwards;
+    }
+
+    .module-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+
+    .module-link:hover {
+        color: var(--text-primary);
+        background: rgba(193, 232, 255, 0.1);
+    }
+
+    .footer-text {
+        margin-top: 3rem;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        opacity: 0;
+        animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s forwards;
+    }
+
+    @keyframes fadeInUp {
+        0% { opacity: 0; transform: translateY(30px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes imageFadeZoom {
+        0% { opacity: 0; transform: scale(1.1); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes subtleZoom {
+        0% { transform: scale(1); }
+        100% { transform: scale(1.05); }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="login-container">
-    <div class="login-card">
-        <div class="login-header">
-            <h1 class="login-title">🎓 ExamSecure</h1>
-            <p class="login-subtitle">AI Exam Attendance System</p>
+<div class="split-layout">
+    <!-- Visual Area -->
+    <div class="visual-area">
+        <img src="{{ url_for('static', filename='images/login.jpg') }}" alt="Login Background" class="placeholder-img">
+        <div class="visual-overlay"></div>
+        <div class="visual-content">
+            <h2>Secure Exam Management</h2>
+            <p>Advanced proctoring and seamless administration combined into one modern platform.</p>
         </div>
+    </div>
 
-        <form method="POST" action="{{ url_for('login') }}">
-            <div class="form-group">
-                <label for="email" class="form-label">Email Address</label>
-                <input type="email" id="email" name="email" class="form-control" placeholder="your.email@examsecure.edu"
-                    required autofocus>
+    <!-- Form Area -->
+    <div class="form-area">
+        <div class="login-box">
+            <div class="brand-header">
+                <div class="brand-icon">
+                    <i data-lucide="shield-check" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h1 class="login-title">Welcome Back</h1>
+                <p class="login-subtitle">Sign in to your ExamSecure account</p>
             </div>
 
-            <div class="form-group">
-                <label for="password" class="form-label">Password</label>
-                <input type="password" id="password" name="password" class="form-control"
-                    placeholder="Enter your password" required>
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="email" name="email" class="form-control" placeholder="your.email@examsecure.edu" required autofocus>
+                        <i data-lucide="mail" class="input-icon" style="width: 18px; height: 18px;"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                        <i data-lucide="lock" class="input-icon" style="width: 18px; height: 18px;"></i>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login">
+                    Sign In <i data-lucide="arrow-right" style="width: 18px; height: 18px;" class="ms-2"></i>
+                </button>
+            </form>
+
+            <div class="module-nav">
+                <a href="{{ url_for('module_login') }}" class="module-link">
+                    <i data-lucide="scan-face" style="width: 16px; height: 16px;"></i>
+                    Facial Recognition Module Sign-In
+                </a>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%;">
-                Login
-            </button>
-        </form>
-
-        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
-            <p style="color: var(--text-secondary); font-size: 0.875rem; text-align: center;">
-                <strong>Phase 1 Demo Accounts:</strong><br>
-                Admin: admin@examsecure.edu / admin123<br>
-                Invigilator: john.smith@examsecure.edu / invigi123
-            </p>
+            <div class="footer-text">
+                <p class="mb-1">Demo Credentials: admin@examsecure.edu | admin123</p>
+                <p class="mb-0">&copy; 2026 ExamSecure. All rights reserved.</p>
+            </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const mainEl = document.querySelector('main');
+        if (mainEl) {
+            mainEl.classList.remove('p-4', 'container-fluid', 'container', 'mt-4');
+        }
+
+        const navEl = document.querySelector('nav');
+        if (navEl && !navEl.classList.contains('do-not-remove')) {
+            navEl.style.display = 'none';
+        }
+    });
+</script>
 {% endblock %}

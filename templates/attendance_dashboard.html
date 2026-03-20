@@ -1,0 +1,132 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Attendance Dashboard - ExamSecure{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active text-slate-400" aria-current="page">Attendance</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-5 animate-fade-in-up">
+    <div>
+        <h1 class="h2 fw-bold text-slate-200 mb-1">Attendance Overview</h1>
+        <p class="text-slate-400 mb-0">System-wide attendance statistics and quick actions</p>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="row g-4 mb-5">
+    <!-- Total Students -->
+    <div class="col-md-3 animate-fade-in-up delay-100">
+        <div class="premium-card h-100 p-4 position-relative overflow-hidden">
+            <div class="text-slate-400 text-xs fw-bold text-uppercase tracking-widest mb-2" style="font-size: 0.65rem; color: var(--text-secondary);">Total Students</div>
+            <div class="display-6 fw-bold mb-1" style="color: var(--text-primary);">{{ total_students }}</div>
+            <div class="text-sm fw-medium" style="color: #818CF8;">Registered</div>
+            <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                <i data-lucide="users" style="width: 48px; height: 48px; color: #818CF8;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Sessions -->
+    <div class="col-md-3 animate-fade-in-up delay-200">
+        <div class="premium-card h-100 p-4 position-relative overflow-hidden">
+            <div class="text-slate-400 text-xs fw-bold text-uppercase tracking-widest mb-2" style="font-size: 0.65rem; color: var(--text-secondary);">Exam Sessions</div>
+            <div class="display-6 fw-bold mb-1" style="color: var(--text-primary);">{{ total_sessions }}</div>
+            <div class="text-sm fw-medium" style="color: #818CF8;">Scheduled</div>
+            <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                <i data-lucide="calendar-check" style="width: 48px; height: 48px; color: #818CF8;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avg Confidence -->
+    <div class="col-md-3 animate-fade-in-up delay-300">
+        <div class="premium-card h-100 p-4 position-relative overflow-hidden">
+            <div class="text-slate-400 text-xs fw-bold text-uppercase tracking-widest mb-2" style="font-size: 0.65rem; color: var(--text-secondary);">Avg Confidence</div>
+            <div class="display-6 fw-bold mb-1" style="color: var(--text-primary);">{{ avg_confidence }}%</div>
+            <div class="text-sm fw-medium" style="color: #6366F1;">Accuracy</div>
+            <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                <i data-lucide="zap" style="width: 48px; height: 48px; color: #6366F1;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-5 animate-fade-in-up delay-300">
+    <div class="col-md-6">
+        <a href="{{ url_for('attendance_records') }}" class="text-decoration-none">
+            <div class="premium-card p-4 text-center h-100" style="transition: all 0.3s; cursor: pointer; background: rgba(30, 41, 59, 0.4);">
+                <i data-lucide="table" class="mb-3" style="width: 32px; height: 32px; color: #818CF8;"></i>
+                <h5 class="fw-bold mb-1" style="color: var(--text-primary);">View Records</h5>
+                <p class="text-sm mb-0" style="color: var(--text-secondary);">Browse and filter attendance logs</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{{ url_for('export_attendance_csv') }}" class="text-decoration-none">
+            <div class="premium-card p-4 text-center h-100" style="transition: all 0.3s; cursor: pointer; background: rgba(30, 41, 59, 0.4);">
+                <i data-lucide="download" class="mb-3" style="width: 32px; height: 32px; color: #818CF8;"></i>
+                <h5 class="fw-bold mb-1" style="color: var(--text-primary);">Export CSV</h5>
+                <p class="text-sm mb-0" style="color: var(--text-secondary);">Download attendance as CSV file</p>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Recent Attendance -->
+<div class="animate-fade-in-up delay-300">
+    <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+        <h2 class="h5 fw-bold text-slate-200 mb-0" style="color: var(--text-primary);">Recent Attendance Logs</h2>
+        <a href="{{ url_for('attendance_records') }}" class="btn btn-premium-gradient btn-sm px-3">
+            View All <i data-lucide="arrow-right" class="ms-1" style="width: 14px; height: 14px;"></i>
+        </a>
+    </div>
+
+    <div class="premium-card overflow-hidden">
+    <div class="table-responsive">
+        {% if recent_logs %}
+        <table class="table table-premium mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Exam Subject</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Confidence</th>
+                    <th scope="col">Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                    <td>
+                        <div class="fw-bold" style="color: var(--text-primary);">{{ log.full_name }}</div>
+                        <div class="text-xs" style="color: var(--text-secondary);">{{ log.matric_no }}</div>
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ log.course_name }}</td>
+                    <td>
+                        <div class="status-dot-container">
+                            <span class="status-dot {{ 'success' if log.status.lower() == 'present' else 'warning' }}"></span>
+                            <span style="color: var(--text-primary);">{{ log.status }}</span>
+                        </div>
+                    </td>
+                    <td style="color: var(--text-primary); font-weight: 600;">
+                        {% if log.confidence_level %}{{ "%.1f"|format(log.confidence_level * 100) }}%{% else %}N/A{% endif %}
+                    </td>
+                    <td style="color: var(--text-secondary); font-size: 0.85rem;">{{ log.timestamp.strftime('%d %b %Y, %I:%M %p') if log.timestamp else 'N/A' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="p-5 text-center">
+            <i data-lucide="inbox" class="mb-3 opacity-25" style="width: 48px; height: 48px; color: var(--text-secondary);"></i>
+            <h3 class="h5 fw-medium" style="color: var(--text-primary);">No attendance logs yet</h3>
+            <p style="color: var(--text-secondary);">Attendance data will appear here once exams begin.</p>
+        </div>
+        {% endif %}
+    </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Attendance Records - ExamSecure{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('attendance_dashboard') }}"
+        class="text-decoration-none text-slate-400 hover-white">Attendance</a></li>
+<li class="breadcrumb-item active text-slate-200" aria-current="page">Records</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in-up">
+    <div>
+        <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Attendance Records</h1>
+        <p class="text-slate-400 mb-0" style="color: var(--text-secondary);">Filter, search, and export attendance data</p>
+    </div>
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('export_attendance_csv', session_id=selected_session, date=selected_date) }}"
+        class="btn btn-premium-gradient d-flex align-items-center">
+        <i data-lucide="download" class="me-2" style="width: 18px; height: 18px;"></i> Export CSV
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<div class="premium-card p-4 mb-4 animate-fade-in-up delay-100">
+    <form method="GET" action="{{ url_for('attendance_records') }}" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="session_id" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Exam Session</label>
+            <select name="session_id" id="session_id" class="form-select" style="background: #1A202C; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px;">
+                <option value="">All Sessions</option>
+                {% for s in sessions_list %}
+                <option value="{{ s.session_id }}" {% if selected_session|string==s.session_id|string %}selected{% endif
+                    %}>
+                    {{ s.course_name }} — {{ s.session_date.strftime('%d %b %Y') }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="date" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Date</label>
+            <input type="text" name="date" id="date" class="form-control flatpickr-date"
+                style="background: #1A202C; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px;"
+                value="{{ selected_date }}" placeholder="Select a date...">
+        </div>
+        <div class="col-md-3">
+            <label for="q" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Search Student</label>
+            <input type="text" name="q" id="q" class="form-control"
+                style="background: #1A202C; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px;"
+                placeholder="Name or Matric No" value="{{ search_query }}">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-premium-gradient w-100">
+                <i data-lucide="filter" class="me-1" style="width: 16px; height: 16px;"></i> Filter
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Records Table -->
+<div class="premium-card animate-fade-in-up delay-200">
+    <div class="card-header border-bottom border-slate-700 p-4 d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--border-color) !important;">
+        <h2 class="h5 mb-0 fw-semibold" style="color: var(--text-primary);">Results ({{ records|length }})</h2>
+        {% if selected_session %}
+        <a href="{{ url_for('absent_students', session_id=selected_session) }}" class="btn btn-sm px-3 d-flex align-items-center"
+            style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 20px; font-weight: 600;">
+            <i data-lucide="user-minus" class="me-2" style="width: 14px; height: 14px;"></i> View Absent
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="table-responsive">
+        {% if records %}
+        <table class="table table-premium mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" style="width: 30%;">Student</th>
+                    <th scope="col" style="width: 25%;">Exam Session</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Confidence</th>
+                    <th scope="col" class="text-end pe-4">Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr class="student-row" data-delay="{{ loop.index0 * 0.05 }}s">
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle me-3" 
+                                style="width: 32px; height: 32px; background: rgba(99, 102, 241, 0.1); color: #818CF8; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(99, 102, 241, 0.2); font-size: 0.75rem; font-weight: 700;">
+                                {{ r.full_name[:1].upper() if r.full_name else 'S' }}
+                            </div>
+                            <div>
+                                <div class="fw-bold" style="color: var(--text-primary);">{{ r.full_name }}</div>
+                                <div class="text-xs" style="color: var(--text-secondary);">{{ r.matric_no }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" style="color: var(--text-primary);">{{ r.course_name }}</div>
+                    </td>
+                    <td style="color: var(--text-secondary);">{{ r.session_date.strftime('%d %b %Y') }}</td>
+                    <td>
+                        <div class="status-dot-container">
+                            <span class="status-dot success"></span>
+                            <span style="color: var(--text-primary);">Present</span>
+                        </div>
+                    </td>
+                    <td style="color: var(--text-primary); font-weight: 600;">
+                        {% if r.confidence_level %}{{ "%.1f"|format(r.confidence_level * 100) }}%{% else %}N/A{% endif %}
+                    </td>
+                    <td class="text-end pe-4" style="color: var(--text-secondary); font-size: 0.85rem;">{{ r.timestamp.strftime('%d %b %Y, %I:%M %p') if r.timestamp else 'N/A' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="p-5 text-center">
+            <i data-lucide="search" class="mb-3 opacity-25" style="width: 64px; height: 64px; color: var(--text-secondary);"></i>
+            <h3 class="h5 fw-medium" style="color: var(--text-primary);">No records found</h3>
+            <p style="color: var(--text-secondary);">Try adjusting your filters or search query.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Apply dynamic animation delays
+        document.querySelectorAll('[data-delay]').forEach(el => {
+            el.style.animationDelay = el.getAttribute('data-delay');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,562 @@
+{% extends "standalone_base.html" %}
+
+{% block title %}Facial Recognition Module - ExamSecure{% endblock %}
+
+{% block show_nav %}{% endblock %}
+{% block flash_messages %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* The main wrapper in standalone_base still exists but we position the split-layout on top of everything */
+    main.container-fluid {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+
+    body, html {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .split-layout {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: row;
+        z-index: 9999;
+        overflow: hidden;
+    }
+
+    /* Left Visual Area */
+    .visual-area {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        display: none;
+        background-color: var(--bg-body);
+    }
+
+    @media (min-width: 992px) {
+        .visual-area {
+            display: block;
+        }
+    }
+
+    .placeholder-pulse {
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-surface);
+        position: absolute;
+        inset: 0;
+    }
+
+    .placeholder-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        animation: imageFadeZoom 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, subtleZoom 20s linear forwards infinite alternate;
+    }
+
+    .visual-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(2, 16, 36, 0.4) 0%, rgba(2, 16, 36, 0.9) 100%);
+        pointer-events: none;
+    }
+
+    .visual-content {
+        position: absolute;
+        bottom: 10%;
+        left: 10%;
+        right: 10%;
+        z-index: 2;
+        color: var(--text-primary);
+    }
+
+    .visual-content h2 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 1rem;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .visual-content p {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Right Form Area */
+    .form-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+        background: transparent;
+        position: relative;
+    }
+
+    /* Subtle background glow behind the login box */
+    .form-area::before {
+        content: '';
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(193, 232, 255, 0.05) 0%, transparent 70%);
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .login-box {
+        width: 100%;
+        max-width: 440px;
+        background: var(--bg-surface);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        padding: 3rem;
+        box-shadow: 0 20px 40px rgba(2, 16, 36, 0.3);
+        position: relative;
+        z-index: 10;
+    }
+
+    .brand-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .brand-icon {
+        width: 64px;
+        height: 64px;
+        background: rgba(193, 232, 255, 0.1);
+        border: 1px solid rgba(193, 232, 255, 0.2);
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: var(--text-primary);
+        box-shadow: 0 8px 20px rgba(193, 232, 255, 0.15);
+        transition: all 0.3s ease;
+    }
+
+    .login-title {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.02em;
+    }
+
+    .login-subtitle {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+    }
+
+    /* Module Selection Cards */
+    .module-choice {
+        background: rgba(2, 16, 36, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        opacity: 0;
+        transform: translateY(15px);
+        animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    .module-choice:nth-child(1) { animation-delay: 0.3s; }
+    .module-choice:nth-child(2) { animation-delay: 0.4s; }
+
+    .module-choice:hover {
+        transform: translateY(-3px) scale(1.02);
+        background: rgba(5, 38, 89, 0.6);
+        border-color: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 10px 25px rgba(2, 16, 36, 0.2);
+    }
+
+    .module-choice.reg-choice:hover { border-color: rgba(167, 139, 250, 0.4); }
+    .module-choice.att-choice:hover { border-color: rgba(52, 211, 153, 0.4); }
+
+    .choice-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .reg-choice .choice-icon { background: rgba(167, 139, 250, 0.15); color: #a78bfa; }
+    .att-choice .choice-icon { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+
+    .choice-text h3 {
+        color: var(--text-primary);
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        margin-top: 0;
+    }
+
+    .choice-text p {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .choice-arrow {
+        margin-left: auto;
+        color: var(--text-secondary);
+        transition: all 0.3s;
+        opacity: 0.5;
+    }
+
+    .module-choice:hover .choice-arrow {
+        color: var(--text-primary);
+        transform: translateX(3px);
+        opacity: 1;
+    }
+
+    /* Form Styles */
+    .form-group { margin-bottom: 1.5rem; }
+    .form-label {
+        display: block;
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+    .input-wrapper { position: relative; }
+    .input-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        transition: color 0.3s ease;
+    }
+
+    .form-control {
+        width: 100%;
+        background: rgba(2, 16, 36, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 0.875rem 1rem 0.875rem 3.5rem;
+        color: var(--text-primary) !important;
+        font-size: 0.95rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .form-control:focus {
+        outline: none;
+        background: rgba(5, 38, 89, 0.8);
+        border-color: var(--text-primary);
+        box-shadow: 0 0 0 4px rgba(193, 232, 255, 0.15);
+    }
+
+    .form-control:focus+.input-icon,
+    .form-control:not(:placeholder-shown)+.input-icon {
+        color: var(--text-primary);
+    }
+
+    .form-control::placeholder {
+        color: rgba(125, 160, 202, 0.4);
+    }
+
+    .btn-login {
+        width: 100%;
+        background: rgba(193, 232, 255, 0.1);
+        color: var(--text-primary);
+        border: 1px solid rgba(193, 232, 255, 0.3);
+        backdrop-filter: blur(4px);
+        border-radius: 12px;
+        padding: 0.875rem;
+        font-weight: 600;
+        font-size: 1rem;
+        margin-top: 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 15px rgba(2, 16, 36, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-login.registration-btn {
+        background: #8b5cf6;
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-login.registration-btn:hover {
+        background: #9c73f7;
+        box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+        transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn-login.attendance-btn {
+        background: #10b981;
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-login.attendance-btn:hover {
+        background: #34d399;
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+        transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn-login:active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .module-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+
+    .module-link:hover {
+        color: var(--text-primary);
+        background: rgba(193, 232, 255, 0.1);
+    }
+
+    @keyframes fadeInUp {
+        0% { opacity: 0; transform: translateY(30px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes imageFadeZoom {
+        0% { opacity: 0; transform: scale(1.1); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes subtleZoom {
+        0% { transform: scale(1); }
+        100% { transform: scale(1.05); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="split-layout border-start border-white border-opacity-10">
+    <!-- Visual Area -->
+    <div class="visual-area">
+        <img src="{{ url_for('static', filename='images/module.jpg') }}" alt="Facial Recognition Background"
+            class="placeholder-img" onerror="this.src='{{ url_for('static', filename='images/login.jpg') }}'">
+        <div class="visual-overlay"></div>
+        <div class="visual-content">
+            <h2>Biometric Verification</h2>
+            <p>Advanced facial recognition integration for secure identity confirmation and continuous live attendance monitoring.</p>
+        </div>
+    </div>
+
+    <!-- Form Area -->
+    <div class="form-area">
+
+        <!-- SELECTION STATE -->
+        <div class="login-box" id="selectionState">
+            <div class="brand-header">
+                <div class="brand-icon">
+                    <i data-lucide="scan-line" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h1 class="login-title">Facial Recognition</h1>
+                <p class="login-subtitle">Select a module to continue</p>
+            </div>
+
+            <div class="module-cards">
+                <div class="module-choice reg-choice" onclick="showLogin('registration')">
+                    <div class="choice-icon"><i data-lucide="camera" style="width: 24px; height: 24px;"></i></div>
+                    <div class="choice-text">
+                        <h3>Registration</h3>
+                        <p>Manage and map student face data (Admin)</p>
+                    </div>
+                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i></div>
+                </div>
+
+                <div class="module-choice att-choice" onclick="showLogin('attendance')">
+                    <div class="choice-icon"><i data-lucide="radio" style="width: 24px; height: 24px;"></i></div>
+                    <div class="choice-text">
+                        <h3>Live Attendance</h3>
+                        <p>Start automated monitoring (Admin & Invig)</p>
+                    </div>
+                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i></div>
+                </div>
+            </div>
+
+            <div class="text-center mt-5 mb-2">
+                <a href="{{ url_for('login') }}" class="module-link">
+                    <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Back to Admin Panel
+                </a>
+            </div>
+        </div>
+
+        <!-- LOGIN STATE -->
+        <div class="login-box" id="loginState" style="display: none;">
+            <div class="brand-header">
+                <div class="brand-icon" id="loginIcon">
+                    <i data-lucide="lock" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h1 class="login-title" id="loginTitle">Module Login</h1>
+                <p class="login-subtitle" id="loginSubtitle">Authenticate to continue</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('module_login') }}">
+                <input type="hidden" name="module_type" id="moduleType" value="">
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="email" name="email" class="form-control"
+                            placeholder="your.email@examsecure.edu" required>
+                        <i data-lucide="mail" class="input-icon" id="emailIcon" style="width: 18px; height: 18px;"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••"
+                            required>
+                        <i data-lucide="lock" class="input-icon" id="passIcon" style="width: 18px; height: 18px;"></i>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login" id="loginBtn">
+                    Sign In <i data-lucide="arrow-right" style="width: 18px; height: 18px;" class="ms-2"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-4 border-top border-secondary"
+                style="border-top-color: rgba(255,255,255,0.1) !important;">
+                <button type="button" class="btn btn-link text-decoration-none module-link p-0 m-0"
+                    onclick="hideLogin()">
+                    <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Change Module
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const mainEl = document.querySelector('main');
+        if (mainEl) {
+            mainEl.classList.remove('p-4', 'container-fluid', 'container', 'mt-4');
+        }
+
+        const navEl = document.querySelector('nav');
+        if (navEl && !navEl.classList.contains('do-not-remove')) {
+            navEl.style.display = 'none';
+        }
+    });
+
+    function showLogin(type) {
+        const selectionState = document.getElementById('selectionState');
+        const loginState = document.getElementById('loginState');
+        const icon = document.getElementById('loginIcon');
+        const title = document.getElementById('loginTitle');
+        const subtitle = document.getElementById('loginSubtitle');
+        const btn = document.getElementById('loginBtn');
+        const moduleInput = document.getElementById('moduleType');
+
+        moduleInput.value = type;
+
+        if (type === 'registration') {
+            icon.innerHTML = '<i data-lucide="camera" style="width: 32px; height: 32px;"></i>';
+            icon.style.color = '#fff';
+            icon.style.background = '#8b5cf6';
+            icon.style.borderColor = 'rgba(167, 139, 250, 0.4)';
+
+            title.textContent = 'Facial Registration';
+            subtitle.textContent = 'Admin privileges required';
+            btn.className = 'btn-login registration-btn';
+            btn.innerHTML = 'Login as Admin <i data-lucide="arrow-right" class="ms-2" style="width: 18px; height: 18px;"></i>';
+
+            document.documentElement.style.setProperty('--neon-purple', '#8b5cf6');
+        } else {
+            icon.innerHTML = '<i data-lucide="radio" style="width: 32px; height: 32px;"></i>';
+            icon.style.color = '#fff';
+            icon.style.background = '#10b981';
+            icon.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+
+            title.textContent = 'Live Attendance';
+            subtitle.textContent = 'Admin or Invigilator privileges';
+            btn.className = 'btn-login attendance-btn';
+            btn.innerHTML = 'Start Session <i data-lucide="arrow-right" class="ms-2" style="width: 18px; height: 18px;"></i>';
+
+            document.documentElement.style.setProperty('--neon-purple', '#10b981');
+        }
+
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+
+        selectionState.style.opacity = '0';
+        selectionState.style.transform = 'translateY(-10px)';
+        selectionState.style.transition = 'all 0.3s ease';
+
+        setTimeout(() => {
+            selectionState.style.display = 'none';
+            loginState.style.display = 'block';
+
+            loginState.style.animation = 'none';
+            loginState.offsetHeight; 
+            loginState.style.animation = 'fadeInUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards';
+
+            document.getElementById('email').focus();
+        }, 300);
+    }
+
+    function hideLogin() {
+        const selectionState = document.getElementById('selectionState');
+        const loginState = document.getElementById('loginState');
+
+        document.documentElement.style.setProperty('--neon-purple', 'var(--text-primary)');
+
+        loginState.style.opacity = '0';
+        loginState.style.transform = 'translateY(10px)';
+        loginState.style.transition = 'all 0.3s ease';
+
+        setTimeout(() => {
+            loginState.style.display = 'none';
+            selectionState.style.display = 'block';
+
+            selectionState.style.animation = 'none';
+            selectionState.offsetHeight;
+            selectionState.style.animation = 'fadeInUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards';
+        }, 300);
+    }
+</script>
+{% endblock %}

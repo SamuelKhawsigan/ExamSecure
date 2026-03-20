@@ -26,3 +26,6 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     PERMANENT_SESSION_LIFETIME = 3600  # 1 hour in seconds
+    
+    # Special password for creating new admin/invigilator accounts
+    ADMIN_CREATION_PASSWORD = os.environ.get('ADMIN_CREATION_PASSWORD') or 'ExamSecure@2026'

@@ -1,0 +1,71 @@
+{% extends "standalone_base.html" %}
+
+{% block title %}Live Attendance Sessions - ExamSecure{% endblock %}
+
+{% block content %}
+<div style="max-width: 1000px; margin: 0 auto;">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-slate-200 mb-1">
+                <i class="fas fa-broadcast-tower me-2" style="color: var(--neon-purple);"></i> Live Attendance
+            </h1>
+            <p class="text-slate-400 mb-0">Select an exam session to start facial recognition attendance</p>
+        </div>
+    </div>
+
+    {% if sessions %}
+    <div class="row g-3">
+        {% for s in sessions %}
+        <div class="col-md-6">
+            <div style="background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1); transition: border-color 0.2s;"
+                onmouseover="this.style.borderColor='rgba(124,131,219,0.3)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.05)'">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="fw-bold text-slate-200 mb-1">{{ s.course_name }}</h5>
+                        <p class="text-slate-400 mb-0" style="font-size: 0.9375rem;">{{ s.venue }} · {{ s.session_name }}</p>
+                    </div>
+                    {% if s.is_active %}
+                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(52,211,153,0.1); color: #34d399; border: 1px solid rgba(52,211,153,0.2); font-size: 0.75rem;">
+                        <i class="fas fa-circle fa-xs me-1"></i> Active
+                    </span>
+                    {% else %}
+                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(148,163,184,0.1); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); font-size: 0.75rem;">
+                        Scheduled
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-3 mb-3" style="font-size: 0.875rem;">
+                    <div class="d-flex align-items-center gap-2 text-slate-400">
+                        <i class="fas fa-calendar-day" style="color: var(--neon-cyan); width: 16px; text-align: center;"></i>
+                        {{ s.exam_date.strftime('%d %b %Y') if s.exam_date else 'N/A' }}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-slate-400">
+                        <i class="fas fa-clock" style="color: var(--neon-cyan); width: 16px; text-align: center;"></i>
+                        {{ s.start_time }} - {{ s.end_time }}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="text-slate-400" style="font-size: 0.8125rem;">
+                        <i class="fas fa-users me-1"></i> {{ s.total_present }} present
+                    </div>
+                    <a href="{{ url_for('live_attendance', session_id=s.session_id) }}"
+                        class="btn btn-sm rounded-pill px-4 py-2"
+                        style="background: var(--neon-purple); color: #fff; border: none; font-weight: 600;">
+                        <i class="fas fa-play me-1"></i> Start
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; padding: 3rem; text-align: center;">
+        <i class="fas fa-calendar-xmark fa-3x text-slate-400 mb-3 opacity-50"></i>
+        <h4 class="text-slate-300 mb-2">No Exam Sessions Found</h4>
+        <p class="text-slate-400 mb-0">There are no exam sessions available. Create sessions from the admin panel.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

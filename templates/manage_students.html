@@ -1,66 +1,308 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
 {% block title %}Manage Students - ExamSecure{% endblock %}
 
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active text-slate-200" aria-current="page">Students</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Global Background Override for Premium Dark */
+body {
+    background-color: #0F172A !important;
+}
+
+/* Container */
+.premium-dashboard-card {
+    background: #1E293B;
+    border-radius: 12px;
+    border: 1px solid #2D3748;
+    box-shadow: 0 10px 30px -5px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+
+/* Table overrides */
+.table-premium-dark {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: collapse;
+}
+
+.table-premium-dark thead th {
+    background: #1A202C !important;
+    color: #9CA3AF !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #2D3748 !important;
+}
+
+.table-premium-dark tbody td {
+    padding: 1.25rem 1.5rem !important; /* Generous padding */
+    border-bottom: 1px solid #2D3748 !important;
+    vertical-align: middle;
+    transition: background-color 0.2s ease;
+    background: transparent;
+}
+
+.table-premium-dark tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+.table-premium-dark tbody tr:hover td {
+    background-color: rgba(255, 255, 255, 0.03) !important; /* Seamless highlight */
+}
+
+/* Ghost Action Buttons */
+.ghost-action-btn-new {
+    background: transparent;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    color: transparent; /* hidden by default */
+    opacity: 0;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.table-premium-dark tbody tr:hover .ghost-action-btn-new {
+    color: #9CA3AF;
+    opacity: 1;
+}
+
+.ghost-action-btn-new.edit:hover {
+    background: rgba(96, 165, 250, 0.15) !important;
+    color: #60A5FA !important;
+}
+
+.ghost-action-btn-new.delete:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: #EF4444 !important;
+}
+
+/* Status Dot */
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+}
+.glow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.glow-dot.success {
+    background: #10B981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+.glow-dot.danger {
+    background: #EF4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+}
+
+/* Add Student CTA */
+.btn-cta-premium {
+    background: linear-gradient(to right, #6366f1, #7c3aed) !important;
+    border-radius: 8px !important;
+    color: white !important;
+    border: none !important;
+    padding: 0.625rem 1.25rem !important;
+    font-weight: 500 !important;
+    transition: all 0.3s ease !important;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3) !important;
+    text-decoration: none;
+}
+.btn-cta-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5) !important;
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="page-header">
-        <div class="flex-between">
-            <div>
-                <h1 class="page-title">Student Management</h1>
-                <p class="page-subtitle">View and manage student records</p>
+<div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in-up">
+    <div>
+        <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Student Management</h1>
+        <p class="text-slate-400 mb-0" style="color: var(--text-secondary);">View and manage student records</p>
+    </div>
+    <a href="{{ url_for('add_student') }}" class="btn-cta-premium d-flex align-items-center">
+        <i data-lucide="user-plus" class="me-2" style="width: 18px; height: 18px;"></i> Add Student
+    </a>
+</div>
+
+<div class="premium-dashboard-card animate-fade-in-up delay-100 mb-5">
+    <div class="card-header border-bottom p-4 d-flex justify-content-between align-items-center flex-wrap gap-3" style="border-color: #2D3748 !important; background: transparent;">
+        <h2 class="h5 mb-0 fw-semibold" style="color: var(--text-primary);">All Students (<span id="studentCount">{{ students|length }}</span>)</h2>
+        <div class="d-flex align-items-center gap-3">
+            <select id="facialDataFilter" class="form-select" style="background: #1A202C; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 0.875rem; width: auto;">
+                <option value="all">All Students</option>
+                <option value="registered">Registered Facial Data</option>
+                <option value="missing">Missing Facial Data</option>
+            </select>
+            <div class="search-container" style="position: relative; max-width: 300px; width: 100%;">
+                <i data-lucide="search" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); width: 16px; height: 16px;"></i>
+                <input type="text" id="studentSearch" class="form-control" placeholder="Search by name or matric..." 
+                       style="padding-left: 40px; background: #1A202C; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 0.875rem;">
             </div>
-            <a href="{{ url_for('add_student') }}" class="btn btn-success">+ Add Student</a>
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">
-            <h2 class="card-title">All Students ({{ students|length }})</h2>
+    <div class="table-responsive">
+        {% if students %}
+        <table class="table-premium-dark">
+            <thead>
+                <tr>
+                    <th scope="col" style="width: 20%;">Matric No.</th>
+                    <th scope="col" style="width: 28%;">Full Name</th>
+                    <th scope="col" style="width: 22%;">Program</th>
+                    <th scope="col" style="width: 15%;">Facial Status</th>
+                    <th scope="col" class="text-end pe-4" style="width: 15%;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr class="student-row" data-delay="{{ loop.index0 * 0.05 }}s">
+                    <td>
+                        <div class="fw-semibold" style="color: #E5E7EB;">
+                            {{ student.matric_no }}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle me-3" 
+                                style="width: 32px; height: 32px; background: rgba(99, 102, 241, 0.1); color: #818CF8; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(99, 102, 241, 0.2); font-size: 0.75rem; font-weight: 700;">
+                                {{ student.full_name[:1].upper() if student.full_name else 'S' }}
+                            </div>
+                            <span style="color: #E5E7EB;">{{ student.full_name }}</span>
+                        </div>
+                    </td>
+                    <td style="color: #9CA3AF;">
+                        {{ student.program }}
+                    </td>
+                    <td data-has-face="{{ '1' if student.has_facial_data else '0' }}">
+                        <div class="status-indicator">
+                            {% if student.has_facial_data %}
+                            <div class="glow-dot success"></div>
+                            <span style="color: #E5E7EB;">Registered</span>
+                            {% else %}
+                            <div class="glow-dot danger"></div>
+                            <span style="color: #E5E7EB;">Missing</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="d-flex justify-content-end gap-1">
+                            <a href="{{ url_for('edit_student', student_id=student.student_id) }}" 
+                                class="ghost-action-btn-new edit" title="Edit">
+                                <i data-lucide="edit-3" style="width: 18px; height: 18px;"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('delete_student', student_id=student.student_id) }}"
+                                style="display: inline;"
+                                onsubmit="return confirmAction(event, 'Are you sure you want to delete {{ student.full_name }}?');">
+                                <button type="submit" class="ghost-action-btn-new delete" title="Delete">
+                                    <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="p-5 text-center">
+        <div class="mb-3 opacity-25">
+            <i data-lucide="users" style="width: 64px; height: 64px; color: #9CA3AF;"></i>
         </div>
-        <div class="card-body">
-            {% if students %}
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Matric No.</th>
-                            <th>Full Name</th>
-                            <th>Program</th>
-                            <th>Phone</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for student in students %}
-                        <tr>
-                            <td><strong>{{ student.matric_no }}</strong></td>
-                            <td>{{ student.full_name }}</td>
-                            <td>{{ student.program }}</td>
-                            <td>{{ student.phone or 'N/A' }}</td>
-                            <td>
-                                <div class="flex gap-2">
-                                    <a href="{{ url_for('edit_student', student_id=student.student_id) }}"
-                                        class="btn btn-sm btn-primary">Edit</a>
-                                    <form method="POST"
-                                        action="{{ url_for('delete_student', student_id=student.student_id) }}"
-                                        style="display: inline;"
-                                        onsubmit="return confirmDelete('{{ student.full_name }}')">
-                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <p style="text-align: center; color: var(--text-secondary); padding: 3rem;">
-                No students found. <a href="{{ url_for('add_student') }}">Add your first student</a>
-            </p>
-            {% endif %}
-        </div>
+        <h3 class="h5 fw-medium" style="color: #E5E7EB;">No students found</h3>
+        <p class="mb-4" style="color: #9CA3AF;">You haven't added any students to the system yet.</p>
+        <a href="{{ url_for('add_student') }}" class="btn-cta-premium d-inline-block">
+            Add your first student
+        </a>
+    </div>
+        {% endif %}
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('studentSearch');
+    const studentRows = document.querySelectorAll('.student-row');
+    const studentCount = document.getElementById('studentCount');
+
+    if (searchInput) {
+        // Focus style logic
+        searchInput.addEventListener('focus', function() {
+            this.style.color = '#F0F0F0';
+            this.style.borderColor = '#B1BCA0';
+            this.style.boxShadow = '0 0 0 0.15rem rgba(96, 165, 250, 0.25)';
+            this.previousElementSibling.style.color = '#B1BCA0';
+        });
+
+        searchInput.addEventListener('blur', function() {
+            if (!this.value) {
+                this.style.color = 'var(--text-primary)';
+                this.style.borderColor = 'var(--border-color)';
+                this.style.boxShadow = 'none';
+                this.previousElementSibling.style.color = 'var(--text-secondary)';
+            }
+        });
+
+        // Search and Filter filtering logic
+        const facialFilterSelect = document.getElementById('facialDataFilter');
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const filterMode = facialFilterSelect ? facialFilterSelect.value : 'all';
+            let visibleCount = 0;
+
+            studentRows.forEach(row => {
+                const matricElements = row.querySelector('td:nth-child(1) .text-slate-200');
+                const nameElements = row.querySelector('td:nth-child(2) span');
+                const faceTd = row.querySelector('td[data-has-face]');
+                
+                const matric = matricElements ? matricElements.textContent.toLowerCase() : '';
+                const name = nameElements ? nameElements.textContent.toLowerCase() : '';
+                const hasFace = faceTd ? faceTd.getAttribute('data-has-face') : '0';
+                
+                const matchesSearch = matric.includes(searchTerm) || name.includes(searchTerm);
+                let matchesFilter = true;
+
+                if (filterMode === 'registered' && hasFace !== '1') matchesFilter = false;
+                if (filterMode === 'missing' && hasFace !== '0') matchesFilter = false;
+                
+                if (matchesSearch && matchesFilter) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            if(studentCount) {
+                studentCount.textContent = visibleCount;
+            }
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        if (facialFilterSelect) {
+            facialFilterSelect.addEventListener('change', applyFilters);
+        }
+    }
+
+    // Apply animation delays to rows
+    document.querySelectorAll('[data-delay]').forEach(el => {
+        el.style.animationDelay = el.getAttribute('data-delay');
+    });
+});
+</script>
+{% endblock %}
 {% endblock %}

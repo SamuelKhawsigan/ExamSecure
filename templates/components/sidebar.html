@@ -1,0 +1,89 @@
+<aside class="sidebar sidebar-modern d-flex flex-column flex-shrink-0" style="width: 260px; height: 100vh;">
+    <div class="sidebar-header p-4">
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="d-flex align-items-center text-decoration-none">
+        {% else %}
+        <a href="{{ url_for('invigilator_dashboard') }}" class="d-flex align-items-center text-decoration-none">
+        {% endif %}
+            <i data-lucide="shield" style="color: #818CF8; width: 28px; height: 28px;" class="me-2 text-primary"></i>
+            <span class="fs-4 fw-bold text-slate-200" style="letter-spacing: -0.05em; color: var(--text-primary);">ExamSecure</span>
+        </a>
+    </div>
+
+    <div class="sidebar-content flex-grow-1 overflow-auto py-3">
+        <div class="px-4 mb-2">
+            <span class="text-xs fw-bold text-uppercase"
+                style="color: var(--text-secondary); letter-spacing: 1.5px; font-size: 0.65rem;">Navigation</span>
+        </div>
+        <ul class="nav flex-column mb-auto px-0 gap-1">
+            {% if session.get('role') == 'admin' %}
+            <!-- Admin Navigation -->
+            <li class="nav-item">
+                <a href="{{ url_for('admin_dashboard') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint == 'admin_dashboard' %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="layout-dashboard" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('manage_students') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint in ['manage_students', 'add_student', 'edit_student'] %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="users" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Students
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('manage_sessions') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint in ['manage_sessions', 'view_session', 'add_session', 'add_subject', 'edit_subject'] %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="calendar-days" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Exam Sessions
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('module_login') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint in ['module_login', 'facial_registration', 'module_sessions', 'live_attendance'] %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="scan-face" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Facial Recognition
+                </a>
+            </li>
+            {% else %}
+            <!-- Invigilator Navigation -->
+            <li class="nav-item">
+                <a href="{{ url_for('invigilator_dashboard') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint == 'invigilator_dashboard' %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="layout-dashboard" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Dashboard
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+
+        <div class="px-4 mb-2 mt-4">
+            <span class="text-xs fw-bold text-uppercase"
+                style="color: var(--text-secondary); letter-spacing: 1.5px; font-size: 0.65rem;">Analytics</span>
+        </div>
+        <ul class="nav flex-column mb-auto px-0 gap-1">
+            <li class="nav-item">
+                <a href="{{ url_for('attendance_dashboard') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint == 'attendance_dashboard' %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="pie-chart" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Attendance
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('attendance_records') }}"
+                    class="sidebar-link d-flex align-items-center {% if request.endpoint in ['attendance_records', 'absent_students'] %}active{% endif %} py-2 px-4 text-decoration-none">
+                    <i data-lucide="file-text" class="me-3" style="width: 18px; height: 18px;"></i>
+                    Reports
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="sidebar-footer p-4" style="border-top: 1px solid var(--border-color);">
+        <div class="d-flex align-items-center text-xs" style="color: var(--text-secondary); font-size: 0.75rem;">
+            <span class="flex-grow-1">ExamSecure v1.2</span>
+            <span>{{ session.get('role', 'Panel') | capitalize }}</span>
+        </div>
+    </div>
+</aside>

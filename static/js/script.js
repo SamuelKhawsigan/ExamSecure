@@ -1,9 +1,38 @@
 // ExamSecure Phase 1 - Basic JavaScript
 // Handles form validation and UI interactions
 
-// Confirm delete actions
-function confirmDelete(itemName) {
-    return confirm(`Are you sure you want to delete ${itemName}? This action cannot be undone.`);
+// Confirm actions using custom modal
+function confirmAction(event, message) {
+    event.preventDefault(); // Stop form submission
+    
+    const form = event.target.closest('form');
+    if (!form) return false;
+
+    const modalElement = document.getElementById('customConfirmModal');
+    if (!modalElement) {
+        // Fallback if modal isn't loaded
+        if(confirm(message)) {
+            form.submit();
+        }
+        return false;
+    }
+
+    const modal = new bootstrap.Modal(modalElement);
+    document.getElementById('customConfirmMessage').textContent = message;
+    
+    const confirmBtn = document.getElementById('customConfirmBtn');
+    
+    // Remove previous event listeners to avoid multiple submissions
+    const newConfirmBtn = confirmBtn.cloneNode(true);
+    confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+    
+    newConfirmBtn.addEventListener('click', function() {
+        modal.hide();
+        form.submit();
+    });
+    
+    modal.show();
+    return false;
 }
 
 // Auto-hide flash messages after 5 seconds

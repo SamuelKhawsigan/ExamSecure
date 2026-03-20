@@ -1,47 +1,43 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
-{% block title %}Add Exam Session - ExamSecure{% endblock %}
+{% block title %}Add Daily Session - ExamSecure{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('manage_sessions') }}" class="text-decoration-none text-slate-400 hover-white">Sessions</a></li>
+<li class="breadcrumb-item active text-slate-200" aria-current="page">Add Daily Session</li>
+{% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="page-header">
-        <h1 class="page-title">Add New Exam Session</h1>
-        <p class="page-subtitle">Create a new exam session</p>
+<div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in-up">
+    <div>
+        <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Add New Daily Session</h1>
+        <p class="text-sm mb-0" style="color: var(--text-secondary);">Schedule a new day for examinations</p>
     </div>
+</div>
 
-    <div class="card" style="max-width: 800px; margin: 0 auto;">
-        <div class="card-body">
+<div class="row animate-fade-in-up delay-100 mb-5">
+    <div class="col-md-7 mx-auto">
+        <div class="premium-card p-4 p-md-5">
             <form method="POST" action="{{ url_for('add_session') }}">
-                <div class="form-group">
-                    <label for="course_name" class="form-label">Course Name *</label>
-                    <input type="text" id="course_name" name="course_name" class="form-control"
-                        placeholder="e.g., Database Management Systems" required>
+                <div class="mb-4">
+                    <label for="session_date" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Session Date <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                            <i data-lucide="calendar" style="width: 18px; height: 18px;"></i>
+                        </span>
+                        <input type="text" id="session_date" name="session_date" 
+                            class="form-control flatpickr-date" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                            placeholder="Select a date..." required>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="exam_date" class="form-label">Exam Date & Time *</label>
-                    <input type="datetime-local" id="exam_date" name="exam_date" class="form-control" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="venue" class="form-label">Venue *</label>
-                    <input type="text" id="venue" name="venue" class="form-control"
-                        placeholder="e.g., Exam Hall A, Block 3" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="invigilator_id" class="form-label">Assign Invigilator (Optional)</label>
-                    <select id="invigilator_id" name="invigilator_id" class="form-select">
-                        <option value="">-- Select Invigilator --</option>
-                        {% for invigilator in invigilators %}
-                        <option value="{{ invigilator.user_id }}">{{ invigilator.full_name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="flex gap-2">
-                    <button type="submit" class="btn btn-success">Create Session</button>
-                    <a href="{{ url_for('manage_sessions') }}" class="btn btn-secondary">Cancel</a>
+                <div class="d-flex gap-3 justify-content-end pt-4 mt-2 border-top" style="border-color: var(--border-color) !important;">
+                    <a href="{{ url_for('manage_sessions') }}" class="btn btn-cancel-premium px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-premium-gradient px-5">
+                        <i data-lucide="plus-circle" class="me-2" style="width: 18px; height: 18px;"></i> Create Session
+                    </button>
                 </div>
             </form>
         </div>

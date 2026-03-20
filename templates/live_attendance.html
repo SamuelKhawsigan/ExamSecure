@@ -1,0 +1,360 @@
+{% extends "standalone_base.html" %}
+
+{% block title %}Live Attendance - ExamSecure{% endblock %}
+
+{% block content %}
+<style>
+    .video-container {
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #0B1120;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        aspect-ratio: 16/9;
+        border: 2px solid var(--border-color);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .video-container.border-success { border-color: #22C55E; box-shadow: 0 0 30px rgba(34, 197, 94, 0.2); }
+    .video-container.border-danger { border-color: #EF4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); }
+    .video-container.border-warning { border-color: #F59E0B; box-shadow: 0 0 30px rgba(245, 158, 11, 0.2); }
+
+    #videoElement {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .overlay-box {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+        right: 24px;
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transform: translateY(120%);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+        opacity: 0;
+        backdrop-filter: blur(12px);
+        z-index: 10;
+    }
+
+    .overlay-box.active {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    .status-icon-premium {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .status-success { background: linear-gradient(135deg, #10B981, #059669); }
+    .status-warning { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .status-danger { background: linear-gradient(135deg, #EF4444, #DC2626); }
+
+    .scan-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(to right, transparent, #818CF8, transparent);
+        box-shadow: 0 0 15px #6366F1;
+        animation: scan 3s infinite ease-in-out;
+        z-index: 5;
+    }
+
+    @keyframes scan {
+        0% { top: 0; opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { top: 100%; opacity: 0; }
+    }
+
+    .activity-list {
+        max-height: 520px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) transparent;
+    }
+
+    .activity-item-premium {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.2s;
+    }
+
+    .activity-item-premium:hover {
+        background: rgba(30, 41, 59, 0.3);
+    }
+
+    .activity-item-premium:last-child { border-bottom: none; }
+</style>
+
+<div class="container-fluid py-4" style="max-width: 1400px;">
+    <div class="d-flex justify-content-between align-items-center mb-5 animate-fade-in-up">
+        <div>
+            <h1 class="h3 fw-bold mb-1 d-flex align-items-center" style="color: var(--text-primary);">
+                <i data-lucide="scan" class="me-3" style="color: #818CF8; width: 28px; height: 28px;"></i>
+                Live Attendance Monitor
+            </h1>
+            <p class="text-sm mb-0" style="color: var(--text-secondary);">
+                <span class="fw-semibold" style="color: #818CF8;">{{ exam_session.course_code }}</span>
+                <span class="mx-2 text-slate-700">•</span>
+                {{ exam_session.course_name }}
+                <span class="mx-2 text-slate-700">•</span>
+                {{ exam_session.start_time.strftime('%I:%M %p') }} - {{ exam_session.end_time.strftime('%I:%M %p') }}
+            </p>
+        </div>
+        <a href="{{ url_for('module_sessions') }}" class="btn btn-sm px-4 py-2"
+            style="background: rgba(31, 41, 55, 0.5); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px;">
+            <i data-lucide="arrow-left" class="me-2" style="width: 16px; height: 16px;"></i> Back to Sessions
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Camera Feed -->
+        <div class="col-lg-8 animate-fade-in-up delay-100">
+            <div class="video-container" id="videoContainer">
+                <video id="videoElement" autoplay playsinline></video>
+                <div class="scan-line"></div>
+
+                <!-- Status Overlay -->
+                <div id="statusOverlay" class="overlay-box">
+                    <div id="statusIcon" class="status-icon-premium status-success">
+                        <i id="iconClass" data-lucide="check"></i>
+                    </div>
+                    <div class="ms-1">
+                        <h4 id="studentName" class="h6 fw-bold mb-1" style="color: white;">Student Name</h4>
+                        <p id="statusMessage" class="text-xs mb-0" style="color: rgba(255,255,255,0.7);">Verified successfully</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-3 justify-content-center">
+                <button id="startBtn" class="btn btn-premium-gradient px-5 py-3 rounded-3 fw-bold shadow-lg">
+                    <i data-lucide="play" class="me-2" style="width: 20px; height: 20px;"></i> Start Camera
+                </button>
+                <button id="stopBtn" class="btn px-5 py-3 rounded-3 fw-bold d-none" 
+                        style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.2);">
+                    <i data-lucide="square" class="me-2" style="width: 20px; height: 20px;"></i> Stop Camera
+                </button>
+            </div>
+        </div>
+
+        <!-- Attendance Log -->
+        <div class="col-lg-4 animate-fade-in-up delay-200">
+            <div class="premium-card h-100 d-flex flex-column overflow-hidden">
+                <div class="p-4 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--border-color) !important; background: rgba(30, 41, 59, 0.2);">
+                    <h5 class="mb-0 fw-bold" style="color: var(--text-primary); font-size: 1rem;">Recent Activity</h5>
+                    <div class="status-dot-container">
+                        <span class="status-dot active"></span>
+                        <span id="totalCount" style="color: #22C55E; font-weight: 700; font-size: 0.85rem;">{{ exam_session.total_present }} Present</span>
+                    </div>
+                </div>
+                <div class="activity-list flex-grow-1" id="attendanceLog">
+                    {% if attendance_logs %}
+                    {% for log in attendance_logs %}
+                    <div class="activity-item-premium">
+                        <div>
+                            <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">{{ log.full_name }}</div>
+                            <div class="text-xs" style="color: var(--text-secondary);">{{ log.matric_no }}</div>
+                        </div>
+                        <span class="text-xs fw-medium px-2 py-1 rounded" style="background: rgba(129, 140, 248, 0.1); color: #818CF8;">
+                            {{ log.timestamp.strftime('%I:%M %p') }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="p-5 text-center mt-5">
+                        <div class="opacity-20 mb-3">
+                            <i data-lucide="activity" style="width: 48px; height: 48px; color: var(--text-secondary);"></i>
+                        </div>
+                        <p style="color: var(--text-secondary); font-size: 0.875rem;">Waiting for connection...</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+    const video = document.getElementById('videoElement');
+    const videoContainer = document.getElementById('videoContainer');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const overlay = document.getElementById('statusOverlay');
+    const statusIcon = document.getElementById('statusIcon');
+    const studentName = document.getElementById('studentName');
+    const statusMessage = document.getElementById('statusMessage');
+    const attendanceLog = document.getElementById('attendanceLog');
+    const totalCount = document.getElementById('totalCount');
+
+    let stream = null;
+    let scanInterval = null;
+    let isProcessing = false;
+    let currentCount = Number('{{ exam_session.total_present }}' || 0);
+
+    // Start Camera
+    startBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+            video.srcObject = stream;
+
+            startBtn.classList.add('d-none');
+            stopBtn.classList.remove('d-none');
+
+            // Start scanning every 2 seconds
+            scanInterval = setInterval(captureAndVerify, 2000);
+
+        } catch (err) {
+            console.error("Camera access error:", err);
+            alert("Error accessing camera. Please ensure you have granted permission.");
+        }
+    });
+
+    // Stop Camera
+    stopBtn.addEventListener('click', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+        }
+        clearInterval(scanInterval);
+
+        startBtn.classList.remove('d-none');
+        stopBtn.classList.add('d-none');
+        hideOverlay();
+    });
+
+    // Capture and Verify
+    async function captureAndVerify() {
+        if (isProcessing) return;
+        isProcessing = true;
+
+        try {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+            const response = await fetch('/api/verify-face', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: '{{ exam_session.session_id }}',
+                    image: imageData
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                if (result.status === 'match') {
+                    showOverlay('success', result.student.full_name, result.match_status);
+                    if (result.match_status === 'Verified') {
+                        addLogEntry(result.student);
+                        updateCount();
+                    }
+                } else if (result.status === 'unknown') {
+                    showOverlay('danger', 'Unknown Face', 'Not registered');
+                } else if (result.status === 'no_face') {
+                    showOverlay('warning', 'No Face Detected', 'Please look directly at camera');
+                }
+            }
+        } catch (err) {
+            console.error("Verification process error:", err);
+        } finally {
+            isProcessing = false;
+        }
+    }
+
+    function showOverlay(type, title, message) {
+        statusIcon.className = 'status-icon-premium';
+        videoContainer.className = 'video-container';
+        
+        const icon = overlay.querySelector('i');
+        
+        if (type === 'success') {
+            const isWarning = message === 'Duplicate';
+            statusIcon.classList.add(isWarning ? 'status-warning' : 'status-success');
+            videoContainer.classList.add(isWarning ? 'border-warning' : 'border-success');
+            icon.setAttribute('data-lucide', isWarning ? 'alert-triangle' : 'check');
+        } else if (type === 'warning') {
+            statusIcon.classList.add('status-warning');
+            videoContainer.classList.add('border-warning');
+            icon.setAttribute('data-lucide', 'alert-circle');
+        } else {
+            statusIcon.classList.add('status-danger');
+            videoContainer.classList.add('border-danger');
+            icon.setAttribute('data-lucide', 'x');
+        }
+
+        studentName.textContent = title;
+        statusMessage.textContent = message;
+        overlay.classList.add('active');
+        
+        if (window.lucide) lucide.createIcons();
+
+        setTimeout(hideOverlay, 3000);
+    }
+
+    function hideOverlay() {
+        overlay.classList.remove('active');
+        videoContainer.className = 'video-container';
+    }
+
+    function addLogEntry(student) {
+        const emptyMsg = attendanceLog.querySelector('.p-5');
+        if (emptyMsg) attendanceLog.innerHTML = '';
+
+        const div = document.createElement('div');
+        div.className = 'activity-item-premium';
+        div.style.opacity = '0';
+        div.style.transform = 'translateX(-10px)';
+        div.innerHTML = `
+            <div>
+                <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">${student.full_name}</div>
+                <div class="text-xs" style="color: var(--text-secondary);">${student.matric_no}</div>
+            </div>
+            <span class="text-xs fw-medium px-2 py-1 rounded" style="background: rgba(129, 140, 248, 0.1); color: #818CF8;">
+                ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+        `;
+        attendanceLog.insertBefore(div, attendanceLog.firstChild);
+        
+        requestAnimationFrame(() => {
+            div.style.transition = 'all 0.4s ease';
+            div.style.opacity = '1';
+            div.style.transform = 'translateX(0)';
+        });
+    }
+
+    function updateCount() {
+        currentCount++;
+        totalCount.textContent = currentCount + ' Present';
+    }
+</script>
+{% endblock %}
+{% endblock %}

@@ -31,19 +31,43 @@ CREATE TABLE IF NOT EXISTS students (
     INDEX idx_matric_no (matric_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Table: exam_sessions
--- Stores exam session details and invigilator assignments
+-- Table: daily_sessions
+-- Stores the parent session/day context
+CREATE TABLE IF NOT EXISTS daily_sessions (
+    daily_session_id INT AUTO_INCREMENT PRIMARY KEY,
+    session_date DATE NOT NULL,
+    session_name VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_date (session_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Table: exam_sessions (Subjects)
+-- Stores exam subjects and invigilator assignments nested within daily_sessions
 CREATE TABLE IF NOT EXISTS exam_sessions (
     session_id INT AUTO_INCREMENT PRIMARY KEY,
+    daily_session_id INT NOT NULL,
     course_name VARCHAR(100) NOT NULL,
-    exam_date DATETIME NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
     venue VARCHAR(100) NOT NULL,
     invigilator_id INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (daily_session_id) REFERENCES daily_sessions(daily_session_id) ON DELETE CASCADE,
     FOREIGN KEY (invigilator_id) REFERENCES users(user_id) ON DELETE SET NULL,
-    INDEX idx_exam_date (exam_date),
     INDEX idx_invigilator (invigilator_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Table: face_encodings (Phase 2)
+-- Stores facial encoding vectors for biometric verification
+CREATE TABLE IF NOT EXISTS face_encodings (
+    encoding_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL UNIQUE,
+    biometric_data BLOB NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    INDEX idx_student_face (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Insert default admin account

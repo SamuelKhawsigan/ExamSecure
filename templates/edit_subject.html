@@ -1,0 +1,139 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Edit Exam Subject - ExamSecure{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('manage_sessions') }}" class="text-decoration-none text-slate-400 hover-white">Sessions</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('view_session', daily_session_id=subject.daily_session_id) }}" class="text-decoration-none text-slate-400 hover-white">Exam Day</a></li>
+<li class="breadcrumb-item active text-slate-200" aria-current="page">Edit Subject</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in-up">
+    <div>
+        <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Edit Exam Subject</h1>
+        <p class="text-sm mb-0" style="color: var(--text-secondary);">Updating subject for <span class="fw-bold" style="color: var(--text-primary);">{{ subject.session_date.strftime('%d %B %Y') if subject.session_date else 'Scheduled Date' }}</span></p>
+    </div>
+</div>
+
+<div class="row animate-fade-in-up delay-100 mb-5">
+    <div class="col-md-9 mx-auto">
+        <div class="premium-card p-4 p-md-5">
+            <form method="POST" action="{{ url_for('edit_subject', session_id=subject.session_id) }}">
+                <div class="mb-4">
+                    <label for="course_name" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Subject / Course Name <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                            <i data-lucide="book-open" style="width: 18px; height: 18px;"></i>
+                        </span>
+                        <input type="text" id="course_name" name="course_name" 
+                            class="form-control" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                            value="{{ subject.course_name }}" required>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <label for="start_time" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Start Time <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="clock" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <input type="text" id="start_time" name="start_time" 
+                                class="form-control flatpickr-time" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                data-seconds="{{ subject.start_time.total_seconds() | int }}"
+                                placeholder="Select time..." required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="end_time" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">End Time <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="clock-rewind" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <input type="text" id="end_time" name="end_time" 
+                                class="form-control flatpickr-time" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                data-seconds="{{ subject.end_time.total_seconds() | int }}"
+                                placeholder="Select time..." required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="venue" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Exam Venue <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                            <i data-lucide="map-pin" style="width: 18px; height: 18px;"></i>
+                        </span>
+                        <input type="text" id="venue" name="venue" 
+                            class="form-control" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                            value="{{ subject.venue }}" required>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-5">
+                    <div class="col-md-4">
+                        <label for="invigilator1_id" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Main Invigilator <span class="text-danger">*</span></label>
+                        <select id="invigilator1_id" name="invigilator1_id" 
+                            class="form-select" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);" required>
+                            <option value="">-- Select --</option>
+                            {% for invigilator in invigilators %}
+                            <option value="{{ invigilator.user_id }}" {% if subject.invigilator1_id == invigilator.user_id %}selected{% endif %}>
+                                {{ invigilator.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="invigilator2_id" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Asst. Invigilator 1 <span class="text-danger">*</span></label>
+                        <select id="invigilator2_id" name="invigilator2_id" 
+                            class="form-select" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);" required>
+                            <option value="">-- Select --</option>
+                            {% for invigilator in invigilators %}
+                            <option value="{{ invigilator.user_id }}" {% if subject.invigilator2_id == invigilator.user_id %}selected{% endif %}>
+                                {{ invigilator.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="invigilator3_id" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.65rem;">Asst. Invigilator 2 <span class="text-danger">*</span></label>
+                        <select id="invigilator3_id" name="invigilator3_id" 
+                            class="form-select" style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);" required>
+                            <option value="">-- Select --</option>
+                            {% for invigilator in invigilators %}
+                            <option value="{{ invigilator.user_id }}" {% if subject.invigilator3_id == invigilator.user_id %}selected{% endif %}>
+                                {{ invigilator.full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 justify-content-end pt-4 border-top" style="border-color: var(--border-color) !important;">
+                    <a href="{{ url_for('view_session', daily_session_id=subject.daily_session_id) }}" class="btn btn-cancel-premium px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-premium-gradient px-5">
+                        <i data-lucide="save" class="me-2" style="width: 18px; height: 18px;"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const formatTimeForInput = (seconds) => {
+        const d = new Date(0, 0, 0, 0, 0, seconds);
+        return d.toTimeString().split(' ')[0].substring(0, 5); // Returns HH:MM
+    };
+    
+    document.querySelectorAll('.flatpickr-time').forEach(input => {
+        const secs = parseInt(input.getAttribute('data-seconds'));
+        if(!isNaN(secs)) input.value = formatTimeForInput(secs);
+    });
+});
+</script>
+{% endblock %}

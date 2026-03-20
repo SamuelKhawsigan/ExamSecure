@@ -1,46 +1,103 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
 {% block title %}Edit Student - ExamSecure{% endblock %}
 
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('manage_students') }}" class="text-decoration-none text-slate-400 hover-white">Students</a></li>
+<li class="breadcrumb-item active text-slate-200" aria-current="page">Edit {{ student.matric_no }}</li>
+{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="page-header">
-        <h1 class="page-title">Edit Student</h1>
-        <p class="page-subtitle">Update student information</p>
+<div class="d-flex justify-content-between align-items-end mb-4 animate-fade-in-up">
+    <div>
+        <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Edit Student</h1>
+        <p class="text-sm mb-0" style="color: var(--text-secondary);">Update information for <span class="fw-bold" style="color: var(--text-primary);">{{ student.full_name }}</span></p>
     </div>
+</div>
 
-    <div class="card" style="max-width: 800px; margin: 0 auto;">
-        <div class="card-body">
+<div class="row animate-fade-in-up delay-100 mb-5">
+    <div class="col-md-10 mx-auto">
+        <div class="premium-card p-4 p-md-5">
             <form method="POST" action="{{ url_for('edit_student', student_id=student.student_id) }}">
-                <div class="form-group">
-                    <label for="matric_no" class="form-label">Matric Number *</label>
-                    <input type="text" id="matric_no" name="matric_no" class="form-control"
-                        value="{{ student.matric_no }}" required>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="matric_no" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Matric Number <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="id-card" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <input type="text" id="matric_no" name="matric_no" class="form-control"
+                                style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                value="{{ student.matric_no }}" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Full Name <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="user" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <input type="text" id="full_name" name="full_name" class="form-control"
+                                style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                value="{{ student.full_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="program" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Study Program <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="graduation-cap" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <select id="program" name="program" class="form-select"
+                                style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                required>
+                                <option value="" disabled>Select a program</option>
+                                <option value="Diploma in Accounting" {% if student.program == 'Diploma in Accounting' %}selected{% endif %}>Diploma in Accounting</option>
+                                <option value="Diploma in Information Technology" {% if student.program == 'Diploma in Information Technology' %}selected{% endif %}>Diploma in Information Technology</option>
+                                <option value="Diploma in Business Administration" {% if student.program == 'Diploma in Business Administration' %}selected{% endif %}>Diploma in Business Administration</option>
+                                <option value="Diploma in New Media" {% if student.program == 'Diploma in New Media' %}selected{% endif %}>Diploma in New Media</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                                <i data-lucide="phone" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <input type="tel" id="phone" name="phone" class="form-control"
+                                style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
+                                value="{{ student.phone or '' }}" placeholder="e.g., +60123456789">
+                        </div>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="full_name" class="form-label">Full Name *</label>
-                    <input type="text" id="full_name" name="full_name" class="form-control"
-                        value="{{ student.full_name }}" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="program" class="form-label">Program *</label>
-                    <input type="text" id="program" name="program" class="form-control" value="{{ student.program }}"
-                        required>
-                </div>
-
-                <div class="form-group">
-                    <label for="phone" class="form-label">Phone Number</label>
-                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ student.phone or '' }}">
-                </div>
-
-                <div class="flex gap-2">
-                    <button type="submit" class="btn btn-primary">Update Student</button>
-                    <a href="{{ url_for('manage_students') }}" class="btn btn-secondary">Cancel</a>
+                <div class="d-flex justify-content-end gap-3 pt-5 mt-2 border-top" style="border-color: var(--border-color) !important;">
+                    <a href="{{ url_for('manage_students') }}" class="btn btn-cancel-premium px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-premium-gradient px-5">
+                        <i data-lucide="save" class="me-2" style="width: 18px; height: 18px;"></i> Save Changes
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+<style>
+    /* Add focus styles for custom dark inputs */
+    .form-control:focus {
+        box-shadow: none;
+        border-color: var(--neon-cyan) !important;
+    }
+
+    .form-control:focus+.input-group-text,
+    .input-group-text:has(+ .form-control:focus) {
+        border-color: var(--neon-cyan) !important;
+        color: var(--neon-cyan) !important;
+    }
+</style>
 {% endblock %}
