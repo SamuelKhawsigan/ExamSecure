@@ -12,7 +12,7 @@ import base64
 import hashlib
 from io import BytesIO
 from PIL import Image
-from db import execute_query, get_db_connection
+from .db import execute_query, get_db_connection
 from mysql.connector import Error
 import os
 
@@ -25,7 +25,7 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'bmp'}
 FACE_ENCODING_SIZE = 128  # Size of our custom encoding vector
 
 # Path to OpenCV's Haar Cascade classifier
-CASCADE_PATH = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+CASCADE_PATH = cv2.data.haarcascades + 'haarcascade_frontalface_alt2.xml'
 
 
 # ============================================
@@ -129,7 +129,7 @@ def detect_faces(image):
         # Convert to grayscale for detection
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         
-        # Detect faces
+        # Detect faces — use robust settings for alt2 model
         faces = face_cascade.detectMultiScale(
             gray,
             scaleFactor=1.1,
@@ -141,10 +141,11 @@ def detect_faces(image):
         num_faces = len(faces)
         
         if num_faces == 0:
-            return False, "No face detected in the image. Please upload a clear photo with a visible face.", []
+            return False, "No face detected in the image.", []
         
+        # If multiple faces detected, alert the user rather than guessing
         if num_faces > 1:
-            return False, f"Multiple faces detected ({num_faces} faces). Please upload an image with only one person.", []
+            return False, f"Multiple faces detected ({num_faces} persons).", []
         
         # Convert to list of tuples
         face_locations = [(int(x), int(y), int(w), int(h)) for (x, y, w, h) in faces]

@@ -54,10 +54,9 @@
                                 style="background: #1A202C; border-color: var(--border-color); color: var(--text-primary);"
                                 required>
                                 <option value="" disabled selected>Select a program</option>
-                                <option value="Diploma in Accounting">Diploma in Accounting</option>
-                                <option value="Diploma in Information Technology">Diploma in Information Technology</option>
-                                <option value="Diploma in Business Administration">Diploma in Business Administration</option>
-                                <option value="Diploma in New Media">Diploma in New Media</option>
+                                {% for p in programs %}
+                                <option value="{{ p }}">{{ p }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>

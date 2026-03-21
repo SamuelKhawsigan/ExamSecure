@@ -2,7 +2,7 @@
 ExamSecure Phase 3 - Attendance Utilities
 Handles attendance logging, duplicate checks, and session statistics.
 """
-from db import execute_query
+from .db import execute_query
 import datetime
 
 def mark_attendance(student_id, session_id, confidence_level):

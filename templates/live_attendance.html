@@ -105,6 +105,60 @@
     }
 
     .activity-item-premium:last-child { border-bottom: none; }
+
+    /* Tactical HUD Elements */
+    .hud-corner {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(129, 140, 248, 0.4);
+        z-index: 6;
+        pointer-events: none;
+    }
+    .hud-top-left { top: 15px; left: 15px; border-right: 0; border-bottom: 0; }
+    .hud-top-right { top: 15px; right: 15px; border-left: 0; border-bottom: 0; }
+    .hud-bottom-left { bottom: 15px; left: 15px; border-right: 0; border-top: 0; }
+    .hud-bottom-right { bottom: 15px; right: 15px; border-left: 0; border-top: 0; }
+
+    .live-indicator {
+        position: absolute;
+        top: 20px;
+        right: 40px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 4px 12px;
+        border-radius: 20px;
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        z-index: 10;
+    }
+
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background: #EF4444;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #EF4444;
+        animation: pulse-red 2s infinite;
+    }
+
+    @keyframes pulse-red {
+        0% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.5); opacity: 0.5; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Pulse Flash Effects */
+    @keyframes flash-green { 0% { box-shadow: inset 0 0 100px rgba(34, 197, 94, 0.5); } 100% { box-shadow: inset 0 0 0 transparent; } }
+    @keyframes flash-orange { 0% { box-shadow: inset 0 0 100px rgba(245, 158, 11, 0.5); } 100% { box-shadow: inset 0 0 0 transparent; } }
+    @keyframes flash-red { 0% { box-shadow: inset 0 0 100px rgba(239, 68, 68, 0.5); } 100% { box-shadow: inset 0 0 0 transparent; } }
+
+    .pulse-green { animation: flash-green 0.8s ease-out; }
+    .pulse-orange { animation: flash-orange 0.8s ease-out; }
+    .pulse-red-flash { animation: flash-red 0.8s ease-out; }
+
 </style>
 
 <div class="container-fluid py-4" style="max-width: 1400px;">
@@ -134,6 +188,18 @@
             <div class="video-container" id="videoContainer">
                 <video id="videoElement" autoplay playsinline></video>
                 <div class="scan-line"></div>
+                
+                <!-- HUD Brackets -->
+                <div class="hud-corner hud-top-left"></div>
+                <div class="hud-corner hud-top-right"></div>
+                <div class="hud-corner hud-bottom-left"></div>
+                <div class="hud-corner hud-bottom-right"></div>
+
+                <!-- Live Tag -->
+                <div class="live-indicator d-none" id="liveIndicator">
+                    <span class="pulse-dot"></span>
+                    <span class="text-xs fw-bold text-white tracking-widest">LIVE</span>
+                </div>
 
                 <!-- Status Overlay -->
                 <div id="statusOverlay" class="overlay-box">
@@ -172,9 +238,12 @@
                     {% if attendance_logs %}
                     {% for log in attendance_logs %}
                     <div class="activity-item-premium">
-                        <div>
-                            <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">{{ log.full_name }}</div>
-                            <div class="text-xs" style="color: var(--text-secondary);">{{ log.matric_no }}</div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="status-dot active" style="width: 6px; height: 6px; background: #22C55E; box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);"></div>
+                            <div>
+                                <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">{{ log.full_name }}</div>
+                                <div class="text-xs" style="color: var(--text-secondary);">{{ log.matric_no }}</div>
+                            </div>
                         </div>
                         <span class="text-xs fw-medium px-2 py-1 rounded" style="background: rgba(129, 140, 248, 0.1); color: #818CF8;">
                             {{ log.timestamp.strftime('%I:%M %p') }}
@@ -209,6 +278,7 @@
     const statusMessage = document.getElementById('statusMessage');
     const attendanceLog = document.getElementById('attendanceLog');
     const totalCount = document.getElementById('totalCount');
+    const liveIndicator = document.getElementById('liveIndicator');
 
     let stream = null;
     let scanInterval = null;
@@ -223,6 +293,7 @@
 
             startBtn.classList.add('d-none');
             stopBtn.classList.remove('d-none');
+            liveIndicator.classList.remove('d-none');
 
             // Start scanning every 2 seconds
             scanInterval = setInterval(captureAndVerify, 2000);
@@ -243,6 +314,7 @@
 
         startBtn.classList.remove('d-none');
         stopBtn.classList.add('d-none');
+        liveIndicator.classList.add('d-none');
         hideOverlay();
     });
 
@@ -272,16 +344,25 @@
 
             if (result.success) {
                 if (result.status === 'match') {
-                    showOverlay('success', result.student.full_name, result.match_status);
-                    if (result.match_status === 'Verified') {
+                    const isDuplicate = result.match_status === 'Duplicate';
+                    const title = result.student.full_name;
+                    const subtitle = isDuplicate
+                        ? `Already marked — ${result.student.matric_no}`
+                        : `✓ Attendance recorded — ${result.student.matric_no}`;
+                    showOverlay(isDuplicate ? 'duplicate' : 'success', title, subtitle);
+                    if (!isDuplicate) {
                         addLogEntry(result.student);
                         updateCount();
                     }
+                } else if (result.status === 'multiple_faces') {
+                    showOverlay('multiple', 'Multiple Faces', 'Ensure only one person is in the frame');
                 } else if (result.status === 'unknown') {
-                    showOverlay('danger', 'Unknown Face', 'Not registered');
+                    showOverlay('danger', 'Unrecognised Face', 'This person is not in the system');
                 } else if (result.status === 'no_face') {
-                    showOverlay('warning', 'No Face Detected', 'Please look directly at camera');
+                    showOverlay('warning', 'No Face Detected', 'Ensure subject faces the camera directly');
                 }
+            } else {
+                console.warn('API error:', result.error);
             }
         } catch (err) {
             console.error("Verification process error:", err);
@@ -294,22 +375,46 @@
         statusIcon.className = 'status-icon-premium';
         videoContainer.className = 'video-container';
         
-        const icon = overlay.querySelector('i');
+        // Remove old pulse classes to allow re-triggering
+        videoContainer.classList.remove('pulse-green', 'pulse-orange', 'pulse-red-flash');
+        void videoContainer.offsetWidth; // Force reflow
+        
+        let iconName = 'check-circle';
         
         if (type === 'success') {
-            const isWarning = message === 'Duplicate';
-            statusIcon.classList.add(isWarning ? 'status-warning' : 'status-success');
-            videoContainer.classList.add(isWarning ? 'border-warning' : 'border-success');
-            icon.setAttribute('data-lucide', isWarning ? 'alert-triangle' : 'check');
+            statusIcon.classList.add('status-success');
+            videoContainer.classList.add('border-success', 'pulse-green');
+            iconName = 'check-circle';
+            overlay.style.background = 'rgba(16, 185, 129, 0.15)';
+            overlay.style.borderColor = 'rgba(34, 197, 94, 0.3)';
+        } else if (type === 'duplicate') {
+            statusIcon.classList.add('status-warning');
+            videoContainer.classList.add('border-warning', 'pulse-orange');
+            iconName = 'alert-triangle';
+            overlay.style.background = 'rgba(245, 158, 11, 0.15)';
+            overlay.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+        } else if (type === 'multiple') {
+            statusIcon.classList.add('status-danger');
+            videoContainer.classList.add('border-danger', 'pulse-red-flash');
+            iconName = 'users';
+            overlay.style.background = 'rgba(239, 68, 68, 0.15)';
+            overlay.style.borderColor = 'rgba(239, 68, 68, 0.3)';
         } else if (type === 'warning') {
             statusIcon.classList.add('status-warning');
-            videoContainer.classList.add('border-warning');
-            icon.setAttribute('data-lucide', 'alert-circle');
+            videoContainer.classList.add('border-warning'); /* removed pulse effect for no face */
+            iconName = 'eye-off';
+            overlay.style.background = 'rgba(245, 158, 11, 0.1)';
+            overlay.style.borderColor = 'rgba(245, 158, 11, 0.2)';
         } else {
             statusIcon.classList.add('status-danger');
-            videoContainer.classList.add('border-danger');
-            icon.setAttribute('data-lucide', 'x');
+            videoContainer.classList.add('border-danger'); /* removed pulse effect for unknown */
+            iconName = 'user-x';
+            overlay.style.background = 'rgba(239, 68, 68, 0.15)';
+            overlay.style.borderColor = 'rgba(239, 68, 68, 0.3)';
         }
+
+        // Apply dynamic icon
+        statusIcon.innerHTML = `<i data-lucide="${iconName}"></i>`;
 
         studentName.textContent = title;
         statusMessage.textContent = message;
@@ -317,11 +422,13 @@
         
         if (window.lucide) lucide.createIcons();
 
-        setTimeout(hideOverlay, 3000);
+        setTimeout(hideOverlay, 3500);
     }
 
     function hideOverlay() {
         overlay.classList.remove('active');
+        overlay.style.background = '';
+        overlay.style.borderColor = '';
         videoContainer.className = 'video-container';
     }
 
@@ -334,9 +441,12 @@
         div.style.opacity = '0';
         div.style.transform = 'translateX(-10px)';
         div.innerHTML = `
-            <div>
-                <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">${student.full_name}</div>
-                <div class="text-xs" style="color: var(--text-secondary);">${student.matric_no}</div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="status-dot active" style="width: 6px; height: 6px; background: #22C55E; box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);"></div>
+                <div>
+                    <div class="fw-bold" style="color: var(--text-primary); font-size: 0.875rem;">${student.full_name}</div>
+                    <div class="text-xs" style="color: var(--text-secondary);">${student.matric_no}</div>
+                </div>
             </div>
             <span class="text-xs fw-medium px-2 py-1 rounded" style="background: rgba(129, 140, 248, 0.1); color: #818CF8;">
                 ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -356,5 +466,4 @@
         totalCount.textContent = currentCount + ' Present';
     }
 </script>
-{% endblock %}
 {% endblock %}

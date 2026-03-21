@@ -15,6 +15,10 @@
         <p class="text-sm mb-0" style="color: var(--text-secondary);">
             <i data-lucide="book-open" class="me-1" style="width: 14px; height: 14px; color: #818CF8;"></i> 
             <span class="fw-semibold" style="color: var(--text-primary);">{{ exam.course_name }}</span>
+            {% if exam_program %}
+            <span class="mx-2" style="color: var(--border-color);">|</span>
+            <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #818CF8; font-size: 0.7rem; font-weight: 600;">{{ exam_program }}</span>
+            {% endif %}
             <span class="mx-2" style="color: var(--border-color);">|</span> 
             {{ exam.session_name }} 
             <span class="mx-2" style="color: var(--border-color);">|</span> 
@@ -53,7 +57,15 @@
     </div>
 
     <div class="table-responsive">
-        {% if absent_students %}
+        {% if not exam_program %}
+        <div class="p-5 text-center">
+            <div class="mb-3 opacity-50 d-flex justify-content-center">
+                <i data-lucide="alert-circle" style="width: 48px; height: 48px; color: #F59E0B;"></i>
+            </div>
+            <h3 class="h6 fw-medium" style="color: var(--text-primary);">No course assigned to this session</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem;">Please edit this exam subject and assign a course/program to enable course-filtered absent student tracking.</p>
+        </div>
+        {% elif absent_students %}
         <table class="table table-premium mb-0">
             <thead>
                 <tr>

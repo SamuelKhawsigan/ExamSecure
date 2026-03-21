@@ -14,7 +14,7 @@
         <h1 class="h3 fw-bold text-slate-200 mb-1" style="color: var(--text-primary);">Attendance Records</h1>
         <p class="text-slate-400 mb-0" style="color: var(--text-secondary);">Filter, search, and export attendance data</p>
     </div>
-    {% if session.get('role') == 'admin' %}
+    {% if session.get('role') in ['admin', 'invigilator'] %}
     <a href="{{ url_for('export_attendance_csv', session_id=selected_session, date=selected_date) }}"
         class="btn btn-premium-gradient d-flex align-items-center">
         <i data-lucide="download" class="me-2" style="width: 18px; height: 18px;"></i> Export CSV

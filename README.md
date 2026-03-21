@@ -1,33 +1,40 @@
-# ExamSecure - AI Exam Attendance System (Phase 1)
+# ExamSecure - AI Powered Exam Attendance System
 
 ## 📋 Project Overview
-ExamSecure is an academic IT Diploma project for an AI-powered exam attendance system. **This is Phase 1** - focusing on system foundation, authentication, and basic management features.
+ExamSecure is an advanced academic examination attendance system utilizing AI-driven facial recognition for instantaneous and secure student verification. This project replaces traditional manual paper-based attendance with a high-speed, automated digital monitor.
 
-## 🎯 Phase 1 Features
-- ✅ User Authentication (Admin & Invigilator)
-- ✅ Role-based Access Control
-- ✅ Student Management (CRUD)
-- ✅ Exam Session Management (CRUD)
-- ✅ Invigilator Assignment
-- ✅ Clean Academic UI
+## 🎯 Key Features
 
-**NOT Included in Phase 1:**
-- ❌ Facial Recognition
-- ❌ Camera Access
-- ❌ AI Matching
-- ❌ Attendance Logging
-- ❌ Reports & Dashboards
+### 🔐 Biometric Security (AI Phase)
+- ✅ **Facial Recognition**: Instant student identification using OpenCV and AI-based encoding.
+- ✅ **Anti-Fraud Detection**: Real-time alerts for "Multiple Faces" in frame or "Unknown / Unrecognised" individuals.
+- ✅ **Duplicate Guard**: Prevents students from being scanned twice during the same exam session.
+- ✅ **Enhanced Robustness**: Custom AI model optimized for varying lighting, glasses, and headsets.
+
+### 📊 Attendance & Records
+- ✅ **Live HUD Monitor**: Tactical, industrial-themed dashboard for real-time scanning.
+- ✅ **Color-Coded Feedback**: Instant visual confirmation (Green for Verified, Orange for Duplicate, Red for Warnings).
+- ✅ **Role-Based CSV Export**: 
+  - Admins can export system-wide attendance reports.
+  - Invigilators can export clean, course-specific reports for their assigned sessions.
+- ✅ **Recent Activity Feed**: Animated log of successfully verified students.
+
+### 🏛️ Management Suite
+- ✅ **Student Database**: Comprehensive management of student profiles and biometric data.
+- ✅ **Exam Scheduling**: Dynamic scheduling system with daily session grouping and venue assignment.
+- ✅ **Invigilator Control**: Assign multiple invigilators to specific exam subjects.
 
 ## 🛠️ Tech Stack
 - **Backend:** Python, Flask
+- **AI/ML:** OpenCV (Haar Cascades frontalface_alt2), NumPy
 - **Database:** MySQL
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript
+- **Frontend:** HTML5, CSS3 (Glassmorphism), Vanilla JavaScript, Lucide Icons
 
 ## 📦 Installation
 
 ### Prerequisites
 - Python 3.8+
-- MySQL Server
+- MySQL Server (XAMPP / MySQL Workbench)
 
 ### Setup Steps
 
@@ -49,11 +56,11 @@ pip install -r requirements.txt
 
 4. **Configure environment variables**
 - Copy `.env.example` to `.env`
-- Update MySQL credentials in `.env`
+- Update MySQL credentials in `.env` (User, Password, Host)
 
 5. **Initialize database**
 ```bash
-python db.py
+python -m core.db
 ```
 
 6. **Run the application**
@@ -62,122 +69,46 @@ python app.py
 ```
 
 7. **Access the application**
-- Open browser: `http://localhost:5000`
+- Main Dashboard: `http://localhost:5000`
+- Facial Module: `http://localhost:5000/module/login`
 
-## 🔐 Default Accounts
+## 🔐 Default Credentials (for Faculty Review)
 
 **Admin:**
 - Email: `admin@examsecure.edu`
 - Password: `admin123`
 
-**Invigilator:**
-- Email: `john.smith@examsecure.edu`
-- Password: `invigi123`
+**Module Access:**
+- Invigilators use their standard email/password to access the Live Attendance monitor.
 
-⚠️ **Change these passwords in production!**
-
-## 📁 Project Structure
+## 📁 Final Project Structure
 ```
 ExamSecure/
-├── app.py                 # Main Flask application
-├── config.py              # Configuration settings
-├── db.py                  # Database connection & initialization
-├── schema.sql             # MySQL database schema
-├── requirements.txt       # Python dependencies
-├── .env.example          # Environment variables template
+├── core/                  # Main logic package
+│   ├── config.py          # Environment configuration
+│   ├── db.py              # Database connection handler
+│   ├── face_utils.py      # AI Facial recognition engine
+│   └── attendance_utils.py # Attendance logic & logging
+├── app.py                 # Main Flask entry point
+├── schema.sql             # SQL database structure
+├── requirements.txt       # Necessary Python modules
+├── .env.example           # Configuration template
 ├── static/
 │   ├── css/
-│   │   └── style.css     # Main stylesheet
-│   └── js/
-│       └── script.js     # JavaScript utilities
-└── templates/
-    ├── base.html         # Base template
-    ├── login.html        # Login page
-    ├── admin_dashboard.html
-    ├── invigilator_dashboard.html
-    ├── manage_students.html
-    ├── add_student.html
-    ├── edit_student.html
-    ├── manage_sessions.html
-    ├── add_session.html
-    ├── edit_session.html
-    ├── 404.html
-    └── 500.html
+│   │   └── style.css      # Core Design System
+│   └── images/            # UI assets & Backgrounds
+└── templates/             # UI Components (Jinja2)
+    ├── live_attendance.html   # The AI HUD Monitor
+    ├── admin_dashboard.html   # System management
+    ├── invigilator_dashboard.html # Faculty portal
+    └── ...                    # Other management views
 ```
 
-## 🗄️ Database Schema
-
-### users
-- `user_id` (PK)
-- `full_name`
-- `email` (UNIQUE)
-- `password_hash`
-- `role` (admin/invigilator)
-
-### students
-- `student_id` (PK)
-- `matric_no` (UNIQUE)
-- `full_name`
-- `program`
-- `phone`
-
-### exam_sessions
-- `session_id` (PK)
-- `course_name`
-- `exam_date`
-- `venue`
-- `invigilator_id` (FK → users)
-
-## 🚀 Usage Guide
-
-### Admin Features
-1. **Student Management**
-   - Add new students
-   - Edit student details
-   - Delete students
-   - View all students
-
-2. **Exam Session Management**
-   - Create exam sessions
-   - Assign invigilators
-   - Edit session details
-   - Delete sessions
-
-### Invigilator Features
-- View assigned exam sessions
-- See upcoming exam schedules
-
-## 🔒 Security Features
-- Password hashing (Werkzeug)
-- Session-based authentication
-- Role-based access control
-- CSRF protection (Flask built-in)
-
-## 📝 Development Notes
-- This is Phase 1 - foundation only
-- Future phases will add facial recognition and AI features
-- Code is well-commented for learning purposes
-- Desktop-first design (exam hall use case)
-
-## 🐛 Troubleshooting
-
-**Database Connection Error:**
-- Check MySQL is running
-- Verify credentials in `.env`
-- Ensure database exists
-
-**Import Errors:**
-- Activate virtual environment
-- Run `pip install -r requirements.txt`
-
-**Port Already in Use:**
-- Change port in `app.py` (default: 5000)
-
 ## 📄 License
-Academic Project - IT Diploma
+Academic Final Project - IT Diploma/Degree Submission
 
 ## 👨‍💻 Author
-Developed as Phase 1 of ExamSecure academic project
+Developed as a comprehensive solution for automated academic integrity and attendance management.
 
 ---
-**Phase 1 Complete** ✅ | **Next Phase:** Facial Recognition Integration
+**Project Status:** Final Version Complete ✅

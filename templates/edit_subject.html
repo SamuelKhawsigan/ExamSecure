@@ -21,6 +21,23 @@
         <div class="premium-card p-4 p-md-5">
             <form method="POST" action="{{ url_for('edit_subject', session_id=subject.session_id) }}">
                 <div class="mb-4">
+                    <label for="program" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Course / Program <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">
+                            <i data-lucide="graduation-cap" style="width: 18px; height: 18px;"></i>
+                        </span>
+                        <select id="program" name="program" class="form-select"
+                            style="background: #111827; border-color: #1F2937; color: var(--text-primary);"
+                            required>
+                            <option value="" disabled>Select a course</option>
+                            {% for p in programs %}
+                            <option value="{{ p }}" {% if subject.program == p %}selected{% endif %}>{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
                     <label for="course_name" class="form-label text-xs fw-bold text-uppercase tracking-widest mb-2" style="color: var(--text-secondary); font-size: 0.7rem;">Subject / Course Name <span class="text-danger">*</span></label>
                     <div class="input-group">
                         <span class="input-group-text" style="background: rgba(30, 41, 59, 0.5); border-color: var(--border-color); color: var(--text-secondary);">

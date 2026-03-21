@@ -24,13 +24,17 @@
                         <h5 class="fw-bold text-slate-200 mb-1">{{ s.course_name }}</h5>
                         <p class="text-slate-400 mb-0" style="font-size: 0.9375rem;">{{ s.venue }} · {{ s.session_name }}</p>
                     </div>
-                    {% if s.is_active %}
+                    {% if s.status_tag == 'Live' %}
                     <span class="badge rounded-pill px-2 py-1" style="background: rgba(52,211,153,0.1); color: #34d399; border: 1px solid rgba(52,211,153,0.2); font-size: 0.75rem;">
-                        <i class="fas fa-circle fa-xs me-1"></i> Active
+                        <i class="fas fa-circle fa-xs me-1"></i> Live
+                    </span>
+                    {% elif s.status_tag == 'Upcoming' %}
+                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(129,140,248,0.1); color: #818CF8; border: 1px solid rgba(129,140,248,0.2); font-size: 0.75rem;">
+                        <i class="fas fa-clock fa-xs me-1"></i> Upcoming
                     </span>
                     {% else %}
-                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(148,163,184,0.1); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); font-size: 0.75rem;">
-                        Scheduled
+                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.2); font-size: 0.75rem;">
+                        <i class="fas fa-times-circle fa-xs me-1"></i> {{ s.status_tag }}
                     </span>
                     {% endif %}
                 </div>
@@ -50,11 +54,18 @@
                     <div class="text-slate-400" style="font-size: 0.8125rem;">
                         <i class="fas fa-users me-1"></i> {{ s.total_present }} present
                     </div>
+                    {% if s.can_start %}
                     <a href="{{ url_for('live_attendance', session_id=s.session_id) }}"
                         class="btn btn-sm rounded-pill px-4 py-2"
                         style="background: var(--neon-purple); color: #fff; border: none; font-weight: 600;">
                         <i class="fas fa-play me-1"></i> Start
                     </a>
+                    {% else %}
+                    <button class="btn btn-sm rounded-pill px-4 py-2 opacity-50 cursor-not-allowed"
+                        style="background: rgba(255,255,255,0.05); color: #64748b; border: 1px solid rgba(255,255,255,0.1); font-weight: 600;" disabled>
+                        <i class="fas fa-lock me-1"></i> Locked
+                    </button>
+                    {% endif %}
                 </div>
             </div>
         </div>

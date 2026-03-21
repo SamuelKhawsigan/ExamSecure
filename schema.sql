@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
     session_id INT AUTO_INCREMENT PRIMARY KEY,
     daily_session_id INT NOT NULL,
     course_name VARCHAR(100) NOT NULL,
+    program VARCHAR(100) DEFAULT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
     venue VARCHAR(100) NOT NULL,

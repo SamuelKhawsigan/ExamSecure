@@ -4,7 +4,7 @@ Handles MySQL connection and schema setup
 """
 import mysql.connector
 from mysql.connector import Error
-from config import Config
+from .config import Config
 
 def get_db_connection():
     """
@@ -31,8 +31,12 @@ def init_db():
         connection = mysql.connector.connect(**temp_config)
         cursor = connection.cursor()
         
+        import os
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        schema_path = os.path.join(base_dir, 'schema.sql')
+        
         # Read and execute schema.sql
-        with open('schema.sql', 'r', encoding='utf-8') as f:
+        with open(schema_path, 'r', encoding='utf-8') as f:
             sql_script = f.read()
         
         # Execute each statement separately

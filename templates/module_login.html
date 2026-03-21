@@ -14,7 +14,8 @@
         max-width: 100% !important;
     }
 
-    body, html {
+    body,
+    html {
         margin: 0;
         padding: 0;
         overflow: hidden;
@@ -185,8 +186,13 @@
         animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
     }
 
-    .module-choice:nth-child(1) { animation-delay: 0.3s; }
-    .module-choice:nth-child(2) { animation-delay: 0.4s; }
+    .module-choice:nth-child(1) {
+        animation-delay: 0.3s;
+    }
+
+    .module-choice:nth-child(2) {
+        animation-delay: 0.4s;
+    }
 
     .module-choice:hover {
         transform: translateY(-3px) scale(1.02);
@@ -195,8 +201,13 @@
         box-shadow: 0 10px 25px rgba(2, 16, 36, 0.2);
     }
 
-    .module-choice.reg-choice:hover { border-color: rgba(167, 139, 250, 0.4); }
-    .module-choice.att-choice:hover { border-color: rgba(52, 211, 153, 0.4); }
+    .module-choice.reg-choice:hover {
+        border-color: rgba(167, 139, 250, 0.4);
+    }
+
+    .module-choice.att-choice:hover {
+        border-color: rgba(52, 211, 153, 0.4);
+    }
 
     .choice-icon {
         width: 48px;
@@ -209,8 +220,15 @@
         flex-shrink: 0;
     }
 
-    .reg-choice .choice-icon { background: rgba(167, 139, 250, 0.15); color: #a78bfa; }
-    .att-choice .choice-icon { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+    .reg-choice .choice-icon {
+        background: rgba(167, 139, 250, 0.15);
+        color: #a78bfa;
+    }
+
+    .att-choice .choice-icon {
+        background: rgba(52, 211, 153, 0.15);
+        color: #34d399;
+    }
 
     .choice-text h3 {
         color: var(--text-primary);
@@ -241,7 +259,10 @@
     }
 
     /* Form Styles */
-    .form-group { margin-bottom: 1.5rem; }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
     .form-label {
         display: block;
         color: var(--text-secondary);
@@ -249,7 +270,11 @@
         font-weight: 500;
         margin-bottom: 0.5rem;
     }
-    .input-wrapper { position: relative; }
+
+    .input-wrapper {
+        position: relative;
+    }
+
     .input-icon {
         position: absolute;
         left: 1.25rem;
@@ -354,16 +379,37 @@
     }
 
     @keyframes fadeInUp {
-        0% { opacity: 0; transform: translateY(30px); }
-        100% { opacity: 1; transform: translateY(0); }
+        0% {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
+
     @keyframes imageFadeZoom {
-        0% { opacity: 0; transform: scale(1.1); }
-        100% { opacity: 1; transform: scale(1); }
+        0% {
+            opacity: 0;
+            transform: scale(1.1);
+        }
+
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
     }
+
     @keyframes subtleZoom {
-        0% { transform: scale(1); }
-        100% { transform: scale(1.05); }
+        0% {
+            transform: scale(1);
+        }
+
+        100% {
+            transform: scale(1.05);
+        }
     }
 </style>
 {% endblock %}
@@ -373,11 +419,12 @@
     <!-- Visual Area -->
     <div class="visual-area">
         <img src="{{ url_for('static', filename='images/module.jpg') }}" alt="Facial Recognition Background"
-            class="placeholder-img" onerror="this.src='{{ url_for('static', filename='images/login.jpg') }}'">
+            class="placeholder-img" onerror="this.src='{{ url_for('static', filename='images/module.jpg') }}'">
         <div class="visual-overlay"></div>
         <div class="visual-content">
             <h2>Biometric Verification</h2>
-            <p>Advanced facial recognition integration for secure identity confirmation and continuous live attendance monitoring.</p>
+            <p>Advanced facial recognition integration for secure identity confirmation and continuous live attendance
+                monitoring.</p>
         </div>
     </div>
 
@@ -401,7 +448,8 @@
                         <h3>Registration</h3>
                         <p>Manage and map student face data (Admin)</p>
                     </div>
-                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i></div>
+                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                    </div>
                 </div>
 
                 <div class="module-choice att-choice" onclick="showLogin('attendance')">
@@ -410,7 +458,8 @@
                         <h3>Live Attendance</h3>
                         <p>Start automated monitoring (Admin & Invig)</p>
                     </div>
-                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i></div>
+                    <div class="choice-arrow"><i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                    </div>
                 </div>
             </div>
 
@@ -532,7 +581,7 @@
             loginState.style.display = 'block';
 
             loginState.style.animation = 'none';
-            loginState.offsetHeight; 
+            loginState.offsetHeight;
             loginState.style.animation = 'fadeInUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards';
 
             document.getElementById('email').focus();

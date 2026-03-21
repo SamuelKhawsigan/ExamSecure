@@ -5,12 +5,41 @@ Flask application for exam attendance system
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
 from functools import wraps
-from config import Config
-from db import execute_query
+from core.config import Config
+from core.db import execute_query
 import datetime
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# ============================================
+# SHARED CONSTANTS
+# ============================================
+PROGRAMS = [
+    'Diploma in Accounting',
+    'Diploma in Information Technology',
+    'Diploma in Business Administration',
+    'Diploma in New Media',
+]
+
+# ============================================
+# DB MIGRATION: ensure `program` column exists
+# ============================================
+def _ensure_program_column():
+    """Add program column to exam_sessions if it doesn't exist."""
+    try:
+        cols = execute_query(
+            "SHOW COLUMNS FROM exam_sessions LIKE 'program'", fetch=True
+        )
+        if not cols:
+            execute_query(
+                "ALTER TABLE exam_sessions ADD COLUMN program VARCHAR(100) DEFAULT NULL AFTER course_name"
+            )
+            print('Migration: added program column to exam_sessions')
+    except Exception as e:
+        print(f'Migration check skipped: {e}')
+
+_ensure_program_column()
 
 # ============================================
 # AUTHENTICATION DECORATORS
@@ -51,6 +80,32 @@ def invigilator_required(f):
             return redirect(url_for('dashboard'))
         return f(*args, **kwargs)
     return decorated_function
+
+def _get_session_status(session_date, start_time, end_time):
+    """Calculate status tag and flags based on current time."""
+    now = datetime.datetime.now()
+    if not (session_date and start_time and end_time):
+        return 'Unknown', False, False
+        
+    try:
+        # Handle start_time/end_time as timedelta (MySQL TIME)
+        if isinstance(start_time, datetime.timedelta):
+            start_dt = datetime.datetime.combine(session_date, (datetime.datetime.min + start_time).time())
+            end_dt = datetime.datetime.combine(session_date, (datetime.datetime.min + end_time).time())
+        else:
+            # Assume they are time objects
+            start_dt = datetime.datetime.combine(session_date, start_time)
+            end_dt = datetime.datetime.combine(session_date, end_time)
+            
+        if now < start_dt:
+            return 'Upcoming', False, False
+        elif now > end_dt:
+            return 'Expired', False, False
+        else:
+            return 'Live', True, True
+    except Exception as e:
+        print(f"Status calc error: {e}")
+        return 'Error', False, False
 
 # ============================================
 # AUTHENTICATION ROUTES
@@ -228,9 +283,17 @@ def invigilator_dashboard():
         fetch=True
     )
     
+    # Calculate status tags for each session
+    for s in assigned_sessions:
+        status, can_start, is_active = _get_session_status(
+            s.get('session_date'), s.get('start_time'), s.get('end_time')
+        )
+        s['status_tag'] = status
+        s['can_start'] = can_start
+        s['is_active'] = is_active
+    
     return render_template('invigilator_dashboard.html', 
-                         assigned_sessions=assigned_sessions,
-                         now=datetime.datetime.now())
+                         assigned_sessions=assigned_sessions)
 
 # ============================================
 # STUDENT MANAGEMENT ROUTES (ADMIN ONLY)
@@ -270,7 +333,7 @@ def add_student():
         else:
             flash('Error adding student. Matric number may already exist.', 'danger')
     
-    return render_template('add_student.html')
+    return render_template('add_student.html', programs=PROGRAMS)
 
 @app.route('/admin/students/edit/<int:student_id>', methods=['GET', 'POST'])
 @admin_required
@@ -296,7 +359,7 @@ def edit_student(student_id):
         flash('Student not found.', 'danger')
         return redirect(url_for('manage_students'))
     
-    return render_template('edit_student.html', student=student[0])
+    return render_template('edit_student.html', student=student[0], programs=PROGRAMS)
 
 @app.route('/admin/students/delete/<int:student_id>', methods=['POST'])
 @admin_required
@@ -390,6 +453,7 @@ def add_subject(daily_session_id):
         
     if request.method == 'POST':
         course_name = request.form.get('course_name')
+        program = request.form.get('program') or None
         start_time = request.form.get('start_time')
         end_time = request.form.get('end_time')
         venue = request.form.get('venue')
@@ -401,15 +465,15 @@ def add_subject(daily_session_id):
         if invigilator2_id == '': invigilator2_id = None
         if invigilator3_id == '': invigilator3_id = None
         
-        query = """INSERT INTO exam_sessions (daily_session_id, course_name, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id) 
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
-        execute_query(query, (daily_session_id, course_name, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id))
+        query = """INSERT INTO exam_sessions (daily_session_id, course_name, program, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id) 
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"""
+        execute_query(query, (daily_session_id, course_name, program, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id))
         
         flash(f'Exam subject {course_name} added successfully!', 'success')
         return redirect(url_for('view_session', daily_session_id=daily_session_id))
     
     invigilators = execute_query("SELECT user_id, full_name FROM users WHERE role = 'invigilator'", fetch=True)
-    return render_template('add_subject.html', daily_session=ds[0], invigilators=invigilators)
+    return render_template('add_subject.html', daily_session=ds[0], invigilators=invigilators, programs=PROGRAMS)
 
 @app.route('/admin/subjects/edit/<int:session_id>', methods=['GET', 'POST'])
 @admin_required
@@ -425,6 +489,7 @@ def edit_subject(session_id):
     
     if request.method == 'POST':
         course_name = request.form.get('course_name')
+        program = request.form.get('program') or None
         start_time = request.form.get('start_time')
         end_time = request.form.get('end_time')
         venue = request.form.get('venue')
@@ -437,16 +502,16 @@ def edit_subject(session_id):
         if invigilator3_id == '': invigilator3_id = None
         
         query = """UPDATE exam_sessions 
-                   SET course_name = %s, start_time = %s, end_time = %s, venue = %s, 
+                   SET course_name = %s, program = %s, start_time = %s, end_time = %s, venue = %s, 
                        invigilator1_id = %s, invigilator2_id = %s, invigilator3_id = %s 
                    WHERE session_id = %s"""
-        execute_query(query, (course_name, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id, session_id))
+        execute_query(query, (course_name, program, start_time, end_time, venue, invigilator1_id, invigilator2_id, invigilator3_id, session_id))
         
         flash('Exam subject updated successfully!', 'success')
         return redirect(url_for('view_session', daily_session_id=daily_session_id))
     
     invigilators = execute_query("SELECT user_id, full_name FROM users WHERE role = 'invigilator'", fetch=True)
-    return render_template('edit_subject.html', subject=subject, invigilators=invigilators)
+    return render_template('edit_subject.html', subject=subject, invigilators=invigilators, programs=PROGRAMS)
 
 @app.route('/admin/subjects/delete/<int:session_id>', methods=['POST'])
 @admin_required
@@ -540,7 +605,7 @@ def facial_registration():
         return redirect(url_for('module_login'))
     # Import face_utils here to avoid circular imports and allow graceful degradation
     try:
-        from face_utils import has_face_encoding, get_face_encoding_info
+        from core.face_utils import has_face_encoding, get_face_encoding_info
         face_module_available = True
     except ImportError:
         face_module_available = False
@@ -580,7 +645,7 @@ def process_facial_registration():
         flash('Access denied. Admin only.', 'warning')
         return redirect(url_for('module_login'))
     try:
-        from face_utils import process_face_image, has_face_encoding
+        from core.face_utils import process_face_image, has_face_encoding
     except ImportError as e:
         flash(f'Face recognition module not available: {str(e)}', 'danger')
         return redirect(url_for('facial_registration'))
@@ -662,7 +727,7 @@ def get_student_face_status(student_id):
     from flask import jsonify
     
     try:
-        from face_utils import has_face_encoding, get_face_encoding_info
+        from core.face_utils import has_face_encoding, get_face_encoding_info
         
         has_face = has_face_encoding(student_id)
         encoding_info = get_face_encoding_info(student_id)
@@ -700,38 +765,36 @@ def module_sessions():
         flash('Please login to the Live Attendance module.', 'warning')
         return redirect(url_for('module_login'))
     
-    sessions_list = execute_query(
-        """SELECT es.session_id, es.course_name, es.start_time, es.end_time, es.venue,
-                  ds.session_date as exam_date, ds.session_name,
-                  u.full_name as invigilator_name,
-                  (SELECT COUNT(*) FROM attendance_logs al WHERE al.session_id = es.session_id) as total_present
-           FROM exam_sessions es
-           JOIN daily_sessions ds ON es.daily_session_id = ds.daily_session_id
-           LEFT JOIN users u ON es.invigilator1_id = u.user_id
-           ORDER BY ds.session_date DESC, es.start_time DESC""",
-        fetch=True
-    ) or []
+    user_id = session.get('user_id')
+    role = session.get('role')
     
-    # Mark active sessions
-    now = datetime.datetime.now()
+    # Filter sessions based on role
+    # Admin sees all, invigilator only sees assigned sessions
+    query = """
+        SELECT es.session_id, es.course_name, es.start_time, es.end_time, es.venue,
+               ds.session_date as exam_date, ds.session_name,
+               u.full_name as invigilator_name,
+               (SELECT COUNT(*) FROM attendance_logs al WHERE al.session_id = es.session_id) as total_present
+        FROM exam_sessions es
+        JOIN daily_sessions ds ON es.daily_session_id = ds.daily_session_id
+        LEFT JOIN users u ON es.invigilator1_id = u.user_id
+    """
+    params = []
+    if role == 'invigilator':
+        query += " WHERE (es.invigilator1_id = %s OR es.invigilator2_id = %s OR es.invigilator3_id = %s)"
+        params = [user_id, user_id, user_id]
+        
+    query += " ORDER BY ds.session_date DESC, es.start_time DESC"
+    sessions_list = execute_query(query, tuple(params) if params else None, fetch=True) or []
+    
+    # Calculate status tags and startability
     for s in sessions_list:
-        try:
-            session_date = s.get('exam_date')
-            start = s.get('start_time')
-            end = s.get('end_time')
-            if session_date and start and end:
-                # start_time/end_time are timedelta from MySQL TIME columns
-                if isinstance(start, datetime.timedelta):
-                    start_dt = datetime.datetime.combine(session_date, (datetime.datetime.min + start).time())
-                    end_dt = datetime.datetime.combine(session_date, (datetime.datetime.min + end).time())
-                else:
-                    start_dt = datetime.datetime.combine(session_date, start)
-                    end_dt = datetime.datetime.combine(session_date, end)
-                s['is_active'] = start_dt <= now <= end_dt
-            else:
-                s['is_active'] = False
-        except Exception:
-            s['is_active'] = False
+        status, can_start, is_active = _get_session_status(
+            s.get('exam_date'), s.get('start_time'), s.get('end_time')
+        )
+        s['status_tag'] = status
+        s['can_start'] = can_start
+        s['is_active'] = is_active
     
     return render_template('module_sessions.html', sessions=sessions_list)
 
@@ -789,7 +852,7 @@ def live_attendance(session_id):
     session_data['course_code'] = session_data.get('course_name', '')
     
     # Load existing attendance records so they persist across page navigations
-    from attendance_utils import get_session_attendance
+    from core.attendance_utils import get_session_attendance
     existing_logs = get_session_attendance(s_id)
         
     return render_template('live_attendance.html', exam_session=session_data, attendance_logs=existing_logs)
@@ -804,8 +867,8 @@ def verify_face():
         return jsonify({'success': False, 'error': 'Unauthorized'}), 401
         
     try:
-        from face_utils import detect_faces, generate_face_encoding, get_all_face_encodings, find_best_match, decode_base64_image
-        from attendance_utils import mark_attendance
+        from core.face_utils import detect_faces, generate_face_encoding, get_all_face_encodings, find_best_match, decode_base64_image
+        from core.attendance_utils import mark_attendance
         
         data = request.json
         image_data = data.get('image')
@@ -827,8 +890,10 @@ def verify_face():
         print(f"DEBUG: Detect faces: {success}, Count: {len(faces) if faces else 0}", file=sys.stderr)
         
         if not success or not faces:
-            # Fix: Return success=True so frontend handles status logic
-            return jsonify({'success': True, 'status': 'no_face', 'message': 'No face detected'}), 200
+            if "Multiple faces" in msg:
+                return jsonify({'success': True, 'status': 'multiple_faces', 'message': 'Multiple faces in frame'}), 200
+            else:
+                return jsonify({'success': True, 'status': 'no_face', 'message': 'No face detected'}), 200
             
         # 3. Generate encoding for first face
         success, msg, unknown_encoding = generate_face_encoding(image, faces[0])
@@ -1036,19 +1101,27 @@ def attendance_records():
 
 
 @app.route('/attendance/records/export')
-@admin_required
+@login_required
 def export_attendance_csv():
     """
     CSV Export — download attendance records as a CSV file.
     Supports same filters as attendance_records page.
-    Admin only.
+    Admin can export all; invigilator can only export assigned sessions.
     """
     import csv
     import io
 
+    user_id = session.get('user_id')
+    role = session.get('role')
+    
+    if role not in ['admin', 'invigilator']:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('dashboard'))
+
     selected_session = request.args.get('session_id', '')
     selected_date = request.args.get('date', '')
 
+    # Build dynamic query
     query = """
         SELECT s.student_id, s.full_name, s.matric_no,
                es.course_name, ds.session_date, ds.session_name,
@@ -1061,6 +1134,11 @@ def export_attendance_csv():
     """
     params = []
 
+    # Access control: Invigilators only see their assigned sessions
+    if role == 'invigilator':
+        query += " AND (es.invigilator1_id = %s OR es.invigilator2_id = %s OR es.invigilator3_id = %s)"
+        params.extend([user_id, user_id, user_id])
+
     if selected_session:
         query += " AND al.session_id = %s"
         params.append(int(selected_session))
@@ -1069,7 +1147,14 @@ def export_attendance_csv():
         params.append(selected_date)
 
     query += " ORDER BY al.timestamp DESC"
-    rows = execute_query(query, tuple(params), fetch=True)
+    rows = execute_query(query, tuple(params), fetch=True) or []
+
+    # Generate filename
+    filename = "attendance_report.csv"
+    if selected_session and rows:
+        # Use course name for specific session export
+        course = rows[0]['course_name'].replace(' ', '_').lower()
+        filename = f"attendance_{course}.csv"
 
     # Build CSV in memory
     output = io.StringIO()
@@ -1092,7 +1177,7 @@ def export_attendance_csv():
     return Response(
         csv_data,
         mimetype='text/csv',
-        headers={'Content-Disposition': 'attachment; filename=attendance_report.csv'}
+        headers={'Content-Disposition': f'attachment; filename={filename}'}
     )
 
 
@@ -1124,28 +1209,46 @@ def absent_students(session_id):
         flash('Access denied. This session is not assigned to you.', 'danger')
         return redirect(url_for('attendance_records'))
 
-    # Students NOT in attendance_logs for this session
-    absent = execute_query(
-        """SELECT s.student_id, s.matric_no, s.full_name, s.program
-           FROM students s
-           WHERE s.student_id NOT IN (
-               SELECT al.student_id FROM attendance_logs al
-               WHERE al.session_id = %s
-           )
-           ORDER BY s.full_name ASC""",
-        (session_id,), fetch=True
-    )
-
-    present_count = execute_query(
-        "SELECT COUNT(*) as c FROM attendance_logs WHERE session_id = %s",
-        (session_id,), fetch=True
-    )[0]['c']
+    # Filter absent students by the course (program) assigned to this session
+    exam_program = exam[0].get('program')
+    
+    if exam_program:
+        # Only show students enrolled in the same program as the exam
+        absent = execute_query(
+            """SELECT s.student_id, s.matric_no, s.full_name, s.program
+               FROM students s
+               WHERE s.program = %s
+                 AND s.student_id NOT IN (
+                     SELECT al.student_id FROM attendance_logs al
+                     WHERE al.session_id = %s
+                 )
+               ORDER BY s.full_name ASC""",
+            (exam_program, session_id), fetch=True
+        )
+        
+        present_count = execute_query(
+            """SELECT COUNT(*) as c FROM attendance_logs al
+               JOIN students s ON al.student_id = s.student_id
+               WHERE al.session_id = %s AND s.program = %s""",
+            (session_id, exam_program), fetch=True
+        )[0]['c']
+        
+        total_enrolled = execute_query(
+            "SELECT COUNT(*) as c FROM students WHERE program = %s",
+            (exam_program,), fetch=True
+        )[0]['c']
+    else:
+        # No course assigned — show empty list with a prompt
+        absent = []
+        present_count = 0
+        total_enrolled = 0
 
     return render_template('absent_students.html',
         exam=exam[0],
         absent_students=absent,
         present_count=present_count,
-        total_students=len(absent) + present_count
+        total_students=total_enrolled,
+        exam_program=exam_program
     )
 
 
